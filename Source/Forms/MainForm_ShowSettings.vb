@@ -55,6 +55,61 @@ Partial Public Class MainForm
             n.Field = NameOf(s.ErrorMessageTimeout)
 #End Region
 
+#Region "Av1an"
+            ui.CreateFlowPage("Av1an", True)
+
+            Dim av1anPath = ui.AddText()
+            av1anPath.Text = "Av1an executable"
+            av1anPath.Help = "Path to the legacy Av1an v0 executable. You may also use av1an.exe when it is available in PATH."
+            av1anPath.Field = NameOf(s.Av1anPath)
+
+            n = ui.AddNum()
+            n.Text = "Parallel workers"
+            n.Help = "Number of Av1an worker processes. 0 lets Av1an choose automatically."
+            n.Config = {0, 128}
+            n.Field = NameOf(s.Av1anWorkers)
+
+            Dim av1anChunkMethod = ui.AddMenu(Of String)()
+            av1anChunkMethod.Text = "Chunk method"
+            av1anChunkMethod.Help = "The VapourSynth source plugin used by Av1an. The selected plugin must be installed in the VapourSynth environment."
+            av1anChunkMethod.Field = NameOf(s.Av1anChunkMethod)
+            av1anChunkMethod.Add("lsmash")
+            av1anChunkMethod.Add("ffms2")
+            av1anChunkMethod.Add("hybrid")
+            av1anChunkMethod.Add("bestsource")
+            av1anChunkMethod.Add("select")
+            av1anChunkMethod.Add("segment")
+
+            Dim av1anVspipeArgs = ui.AddText()
+            av1anVspipeArgs.Text = "VSPipe arguments"
+            av1anVspipeArgs.Help = "Additional arguments passed to VSPipe. The default encode=1 is used by the StaxRip VapourSynth script."
+            av1anVspipeArgs.Field = NameOf(s.Av1anVspipeArgs)
+
+            Dim av1anExtraArgs = ui.AddText()
+            av1anExtraArgs.Text = "Additional Av1an arguments"
+            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, chunk method, concat or temp options."
+            av1anExtraArgs.Field = NameOf(s.Av1anExtraArgs)
+
+            b = ui.AddBool()
+            b.Text = "Keep Av1an temporary files"
+            b.Help = "Keeps scene data and encoded chunks after the job has finished."
+            b.Field = NameOf(s.Av1anKeepTemp)
+
+            b = ui.AddBool()
+            b.Text = "Resume an existing Av1an session"
+            b.Help = "Resumes only when a previous Av1an session exists in this project's temp folder."
+            b.Field = NameOf(s.Av1anResume)
+
+            b = ui.AddBool()
+            b.Text = "Disable Av1an default encoder parameters"
+            b.Help = "Passes --no-defaults. Enable only when you provide a complete encoder parameter set."
+            b.Field = NameOf(s.Av1anNoDefaults)
+
+            b = ui.AddBool()
+            b.Text = "Verbose Av1an output"
+            b.Field = NameOf(s.Av1anVerbose)
+#End Region
+
 #Region "Logs"
             ui.CreateFlowPage("Logs", True)
 
