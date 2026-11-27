@@ -1021,6 +1021,7 @@ Partial Public Class MainForm
         g.DPI = DeviceDpi
 
         InitializeComponent()
+        InitializeAv1anControl()
         RestoreClientSize(60, 36)
         SetStyle(ControlStyles.SupportsTransparentBackColor, True)
 
