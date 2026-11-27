@@ -128,7 +128,7 @@ Public Module Av1anIntegration
             "-p", passCount.ToString(Globalization.CultureInfo.InvariantCulture),
             "--workers", Math.Max(0, s.Av1anWorkers).ToString(Globalization.CultureInfo.InvariantCulture),
             "-m", If(String.IsNullOrWhiteSpace(s.Av1anChunkMethod), "lsmash", s.Av1anChunkMethod.Trim()),
-            "-c", "ffmpeg",
+            "-c", If(String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase), "ivf", "ffmpeg"),
             "--temp", tempPath,
             "-y"
         }
