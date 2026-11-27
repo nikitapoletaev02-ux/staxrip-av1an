@@ -24,4 +24,4 @@ The Av1an executable is an external dependency. Set its path under Tools > Setti
 
 ## Build
 
-The GitHub Actions workflow builds the x64 Release configuration on Windows and uploads a portable archive as a workflow artifact. It packages StaxRip and its current Source/bin dependencies; it does not bundle the Av1an executable.
+The GitHub Actions workflow builds the x64 Release configuration on Windows and uploads a binary update overlay for an existing StaxRip v2.52.6 x64 portable folder. It is not a full standalone distribution and does not bundle the Av1an executable or StaxRip's external Apps packages. Close StaxRip and extract the update over an existing v2.52.6 x64 folder after making a backup.
