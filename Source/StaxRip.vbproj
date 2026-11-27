@@ -389,6 +389,7 @@
     <Compile Include="Forms\MainForm.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\MainForm_Av1an.vb" />
     <Compile Include="Forms\AppsForm.vb">
       <SubType>Form</SubType>
     </Compile>
@@ -416,6 +417,7 @@
     <Compile Include="Encoding\VideoEncoder.vb">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Encoding\Av1anIntegration.vb" />
     <Compile Include="General\Misc.vb">
     </Compile>
     <Compile Include="UI\Controls\Controls.vb">
