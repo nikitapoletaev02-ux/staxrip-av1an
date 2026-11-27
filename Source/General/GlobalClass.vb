@@ -629,7 +629,16 @@ Public Class GlobalClass
             actions.Add(Sub() Subtitle.Cut(p.VideoEncoder.Muxer.Subtitles))
 
             If CanEncodeVideo() Then
-                If p.VideoEncoder.CanChunkEncode Then
+                If p.UseAv1an Then
+                    actions.Add(Sub()
+                                    p.Script.Synchronize()
+
+                                    If p.VideoEncoder.BeforeEncoding() Then
+                                        Log.Save()
+                                        Av1anIntegration.Encode(p.VideoEncoder)
+                                    End If
+                                End Sub)
+                ElseIf p.VideoEncoder.CanChunkEncode Then
                     p.Script.Synchronize()
 
                     If p.VideoEncoder.BeforeEncoding() Then
