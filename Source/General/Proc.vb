@@ -289,7 +289,7 @@ Public Class Proc
             If Not String.IsNullOrWhiteSpace(PriorityPath) AndAlso Directory.Exists(PriorityPath) Then
                 Dim environment = Process.StartInfo.EnvironmentVariables
                 Dim paths = If(environment("path"), "").Split(";"c).Where(
-                    Function(item) Not String.Equals(item.TrimEnd(""c), PriorityPath.TrimEnd(""c), StringComparison.OrdinalIgnoreCase))
+                    Function(item) Not String.Equals(item.TrimEnd(ChrW(92)), PriorityPath.TrimEnd(ChrW(92)), StringComparison.OrdinalIgnoreCase))
                 environment("path") = PriorityPath + ";" + String.Join(";", paths)
             End If
 
