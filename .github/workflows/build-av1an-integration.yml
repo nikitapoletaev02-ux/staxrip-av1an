@@ -28,17 +28,13 @@ jobs:
       - name: Install VapourSynth SDK headers for FrameServer
         shell: pwsh
         run: |
-          $archive = Join-Path $env:RUNNER_TEMP "VapourSynth64-Portable-R82.zip"
-          $extract = Join-Path $env:RUNNER_TEMP "VapourSynth-R82"
-          Invoke-WebRequest "https://github.com/vapoursynth/vapoursynth/releases/download/R82/VapourSynth64-Portable-R82.zip" -OutFile $archive
-          Expand-Archive -Path $archive -DestinationPath $extract -Force
-          $header = Get-ChildItem -Path $extract -Filter "VSScript4.h" -Recurse | Select-Object -First 1
-          if ($null -eq $header) {
-            throw "VapourSynth portable package did not contain VSScript4.h"
-          }
           $include = Join-Path $env:GITHUB_WORKSPACE "Source/bin/Apps/FrameServer/VapourSynth/include"
           New-Item -ItemType Directory -Path $include -Force | Out-Null
-          Copy-Item -Path (Join-Path $header.DirectoryName "*") -Destination $include -Recurse -Force
+          $headers = @("VSScript4.h", "VSHelper4.h", "VapourSynth4.h", "VSConstants4.h")
+          foreach ($header in $headers) {
+            $url = "https://raw.githubusercontent.com/vapoursynth/vapoursynth/R82/include/$header"
+            Invoke-WebRequest $url -OutFile (Join-Path $include $header)
+          }
 
       - name: Build Release x64
         run: msbuild Source/StaxRip.sln /m /t:Rebuild /p:Configuration=Release /p:Platform=x64
