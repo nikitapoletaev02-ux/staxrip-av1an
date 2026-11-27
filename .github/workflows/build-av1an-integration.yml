@@ -1,0 +1,47 @@
+name: Build StaxRip with Av1an integration
+
+on:
+  push:
+    branches:
+      - feature/av1an-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore Source/StaxRip.sln -NonInteractive
+
+      - name: Build Release x64
+        run: msbuild Source/StaxRip.sln /m /t:Rebuild /p:Configuration=Release /p:Platform=x64
+
+      - name: Package portable application
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "Source/bin/StaxRip.exe"
+          if (-not (Test-Path $exe)) {
+            throw "Build did not produce Source/bin/StaxRip.exe"
+          }
+          $archive = Join-Path $env:GITHUB_WORKSPACE "StaxRip-Av1an-x64.zip"
+          Compress-Archive -Path "Source/bin/*" -DestinationPath $archive -Force
+
+      - name: Upload portable archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: StaxRip-Av1an-x64
+          path: StaxRip-Av1an-x64.zip
+          if-no-files-found: error
+          retention-days: 30
