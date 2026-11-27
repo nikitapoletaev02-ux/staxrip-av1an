@@ -39,20 +39,50 @@ jobs:
       - name: Build Release x64
         run: msbuild Source/StaxRip.sln /m /t:Rebuild /p:Configuration=Release /p:Platform=x64
 
-      - name: Package portable application
+      - name: Package StaxRip binary update
         shell: pwsh
         run: |
-          $exe = Join-Path $env:GITHUB_WORKSPACE "Source/bin/StaxRip.exe"
-          if (-not (Test-Path $exe)) {
-            throw "Build did not produce Source/bin/StaxRip.exe"
-          }
-          $archive = Join-Path $env:GITHUB_WORKSPACE "StaxRip-Av1an-x64.zip"
-          Compress-Archive -Path "Source/bin/*" -DestinationPath $archive -Force
+          $bin = Join-Path $env:GITHUB_WORKSPACE "Source/bin"
+          $stage = Join-Path $env:RUNNER_TEMP "StaxRip-Av1an-update"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
-      - name: Upload portable archive
+          $files = @(
+            "StaxRip.exe",
+            "StaxRip.exe.config",
+            "FrameServer.dll",
+            "DirectN.dll",
+            "ManagedCuda.dll",
+            "Microsoft.Management.Infrastructure.dll",
+            "System.Management.Automation.dll"
+          )
+
+          foreach ($file in $files) {
+            $source = Join-Path $bin $file
+            if (-not (Test-Path $source)) {
+              throw "Required runtime file was not produced: $source"
+            }
+            Copy-Item $source (Join-Path $stage $file) -Force
+          }
+
+          @"
+          StaxRip Av1an integration - binary update
+          Built from the staxrip/staxrip v2.52.6 source base.
+          
+          This is an update overlay, NOT a complete standalone StaxRip distribution.
+          Close StaxRip, extract these files into the root of your existing x64 StaxRip v2.52.6 portable folder, and allow the files to be overwritten. Keep a backup of your current folder.
+          
+          Av1an is an external dependency. Install the legacy Av1an v0 executable and configure its path under Tools > Settings > Av1an. The VapourSynth chunking plugin selected in the settings must also be installed in the VapourSynth environment.
+          
+          The update contains the rebuilt StaxRip.exe and FrameServer.dll plus runtime libraries. It intentionally excludes SDK headers, debug symbols and compiler files.
+          "@ | Set-Content -Path (Join-Path $stage "INSTALL.txt") -Encoding UTF8
+
+          $archive = Join-Path $env:GITHUB_WORKSPACE "StaxRip-Av1an-update.zip"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $archive -Force
+
+      - name: Upload StaxRip binary update
         uses: actions/upload-artifact@v4
         with:
-          name: StaxRip-Av1an-x64
-          path: StaxRip-Av1an-x64.zip
+          name: StaxRip-Av1an-update
+          path: StaxRip-Av1an-update.zip
           if-no-files-found: error
           retention-days: 30
