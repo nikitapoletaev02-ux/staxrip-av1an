@@ -22,6 +22,7 @@ Public Class Proc
     Property OutputReader As AsyncStreamReader
     Property Package As Package
     Property Priority As ProcessPriorityClass = s.ToolProcessPriority
+    Property PriorityPath As String
     Property Process As New Process
     Property Skip As Boolean
     Property SkipString As String
@@ -206,6 +207,13 @@ Public Class Proc
                         End If
                     Next
                 Else
+                    For Each child In ProcessHelp.GetChilds(Process)
+                        Try
+                            If Not child.HasExited Then child.Kill()
+                        Catch
+                        End Try
+                    Next
+
                     Process.Kill()
                 End If
             End If
@@ -277,6 +285,14 @@ Public Class Proc
             End If
 
             SetEnvironmentVariables(Process)
+
+            If Not String.IsNullOrWhiteSpace(PriorityPath) AndAlso Directory.Exists(PriorityPath) Then
+                Dim environment = Process.StartInfo.EnvironmentVariables
+                Dim paths = If(environment("path"), "").Split(";"c).Where(
+                    Function(item) Not String.Equals(item.TrimEnd(""c), PriorityPath.TrimEnd(""c), StringComparison.OrdinalIgnoreCase))
+                environment("path") = PriorityPath + ";" + String.Join(";", paths)
+            End If
+
             Process.Start()
 
             If ReadOutput Then
@@ -348,7 +364,7 @@ Public Class Proc
                     sb.AppendLine(New String("~"c, ec.Length))
                     sb.AppendLine()
 
-                    If s.ErrorMessageExtendedByErr Then
+                    If s.ErrorMessageExtendedByErr AndAlso Package IsNot Nothing Then
                         Dim errOutput = ProcessHelp.GetConsoleOutput(Package.Err.Path, "/ntstatus.h /winerror.h " & ExitCode)
                         sb.AppendLine("It's unclear what this exit code means, in case it's")
                         sb.AppendLine("a Windows system error then it possibly means:")
