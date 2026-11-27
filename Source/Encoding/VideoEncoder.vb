@@ -125,7 +125,7 @@ Public MustInherit Class VideoEncoder
     End Function
 
     Overridable Function AfterEncoding() As Boolean
-        Dim op = If(CanChunkEncode(), OutputPath.DirAndBase() + "_chunk1" + OutputPath.ExtFull(), OutputPath)
+        Dim op = If(CanChunkEncode() AndAlso Not p.UseAv1an, OutputPath.DirAndBase() + "_chunk1" + OutputPath.ExtFull(), OutputPath)
 
         If Not g.FileExists(op) Then Throw New ErrorAbortException("Encoder output file is missing", op)
 
@@ -347,6 +347,7 @@ Public MustInherit Class VideoEncoder
         End If
 
         g.MainForm.UpdateSizeOrBitrate()
+        g.MainForm.UpdateAv1anButton()
     End Sub
 
     Public Enum Modes
