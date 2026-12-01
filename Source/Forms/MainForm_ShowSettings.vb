@@ -60,7 +60,7 @@ Partial Public Class MainForm
 
             Dim av1anPath = ui.AddText()
             av1anPath.Text = "Av1an executable"
-            av1anPath.Help = "Path to the legacy Av1an v0 executable. You may also use av1an.exe when it is available in PATH."
+            av1anPath.Help = "Path to the legacy Av1an v0 executable. Relative paths are resolved from the folder containing StaxRip.exe. Use .\av1an.exe for a copy placed beside StaxRip, or leave av1an.exe to search there and then in PATH."
             av1anPath.Field = NameOf(s.Av1anPath)
 
             n = ui.AddNum()
@@ -71,14 +71,15 @@ Partial Public Class MainForm
 
             Dim av1anChunkMethod = ui.AddMenu(Of String)()
             av1anChunkMethod.Text = "Chunk method"
-            av1anChunkMethod.Help = "The VapourSynth source plugin used by Av1an. The selected plugin must be installed in the VapourSynth environment."
+            av1anChunkMethod.Help = "Choose Auto to let Av1an select an installed method, or choose one explicitly. BestSource and LSMASH require their VapourSynth plugins. Click OK to save the settings."
+            av1anChunkMethod.Add("Auto (Av1an detects installed methods)", "auto")
+            av1anChunkMethod.Add("LSMASH", "lsmash")
+            av1anChunkMethod.Add("FFMS2", "ffms2")
+            av1anChunkMethod.Add("Hybrid", "hybrid")
+            av1anChunkMethod.Add("BestSource", "bestsource")
+            av1anChunkMethod.Add("Select", "select")
+            av1anChunkMethod.Add("Segment", "segment")
             av1anChunkMethod.Field = NameOf(s.Av1anChunkMethod)
-            av1anChunkMethod.Add("lsmash")
-            av1anChunkMethod.Add("ffms2")
-            av1anChunkMethod.Add("hybrid")
-            av1anChunkMethod.Add("bestsource")
-            av1anChunkMethod.Add("select")
-            av1anChunkMethod.Add("segment")
 
             Dim av1anVspipeArgs = ui.AddText()
             av1anVspipeArgs.Text = "VSPipe arguments"
