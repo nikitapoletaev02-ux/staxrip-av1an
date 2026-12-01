@@ -357,7 +357,7 @@ Public Module Av1anIntegration
         If String.IsNullOrWhiteSpace(ffmpegPath) OrElse Not File.Exists(ffmpegPath) Then
             Throw New ErrorAbortException(
                 "FFmpeg is not available for VMAF Target Quality",
-                "StaxRip's selected FFmpeg executable was not found. Configure a valid FFmpeg path under Tools > Settings > Apps and make sure that build includes libvmaf.")
+                "StaxRip's selected FFmpeg executable was not found. Select a valid FFmpeg build in the StaxRip Apps Manager and make sure that build includes libvmaf.")
         End If
 
         Dim filterList = ""
