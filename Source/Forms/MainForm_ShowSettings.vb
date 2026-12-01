@@ -105,7 +105,7 @@ Partial Public Class MainForm
 
             Dim av1anExtraArgs = ui.AddText()
             av1anExtraArgs.Text = "Additional Av1an arguments"
-            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, -m/--chunk-method, concat or temp options. When Target Quality is enabled, its target-quality, target-metric, probes, probing-rate and probe-res options are managed by StaxRip. StaxRip passes an existing .vpy script; its source filter is configured inside that script."
+            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, -m/--chunk-method, concat or temp options. When Target Quality is enabled, target-quality, target-metric, probes, probing-rate, probe-res and probe-parameter options are managed by StaxRip. StaxRip passes an existing .vpy script; its source filter is configured inside that script."
             av1anExtraArgs.Field = NameOf(s.Av1anExtraArgs)
 
             b = ui.AddBool()
