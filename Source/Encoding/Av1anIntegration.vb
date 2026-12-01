@@ -279,17 +279,17 @@ Public Module Av1anIntegration
             proc.FrameCount = p.Script.GetFrameCount
             proc.OutputFiles = {outputPath}
 
-            ' Av1an launches FFmpeg by name for pixel-format conversion (for example 8-bit
-            ' VapourSynth input to its default 10-bit pipe). Keep the selected encoder first,
-            ' then StaxRip's resolved FFmpeg package, so unrelated binaries cannot shadow either.
+            ' Av1an uses FFmpeg for pixel-format conversion and VMAF. Put the exact
+            ' FFmpeg build checked above first, then the selected encoder package so both
+            ' subprocesses resolve to StaxRip's configured tools.
             Dim priorityPaths As New List(Of String)
-
-            If encoderPackage IsNot Nothing Then
-                priorityPaths.Add(encoderPackage.Directory)
-            End If
 
             If Not String.IsNullOrWhiteSpace(ffmpegPath) AndAlso File.Exists(ffmpegPath) Then
                 priorityPaths.Add(Path.GetDirectoryName(ffmpegPath))
+            End If
+
+            If encoderPackage IsNot Nothing Then
+                priorityPaths.Add(encoderPackage.Directory)
             End If
 
             proc.PriorityPath = String.Join(";", priorityPaths)
