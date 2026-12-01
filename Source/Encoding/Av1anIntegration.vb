@@ -122,6 +122,27 @@ Public Module Av1anIntegration
         Dim resumeSession = s.Av1anResume AndAlso Directory.GetFileSystemEntries(tempPath).Length > 0
         Dim passCount = GetPassCount(encoder)
         Dim videoParams = GetVideoParameters(encoder)
+        Dim scriptInfo = p.Script.GetInfo()
+        Dim sourceFps = If(scriptInfo.FrameRateDen > 0,
+                           scriptInfo.FrameRateNum / CDbl(scriptInfo.FrameRateDen),
+                           0)
+
+        ' SVT-AV1-HDR can otherwise write the default 30 FPS into the IVF header
+        ' for this input path. Pass the exact FrameServer rate so the chunk IVF
+        ' files and Av1an's final IVF concatenation retain the source timing.
+        If GetEncoderName(encoder) = "svt-av1" AndAlso
+           scriptInfo.FrameRateNum > 0 AndAlso scriptInfo.FrameRateDen > 0 Then
+
+            Dim hasSvtFpsNum = Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-num(?:=|\s)")
+            Dim hasSvtFpsDen = Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-denom(?:=|\s)")
+
+            If Not hasSvtFpsNum AndAlso Not hasSvtFpsDen Then
+                videoParams += " --fps-num " +
+                    scriptInfo.FrameRateNum.ToString(Globalization.CultureInfo.InvariantCulture) +
+                    " --fps-denom " +
+                    scriptInfo.FrameRateDen.ToString(Globalization.CultureInfo.InvariantCulture)
+            End If
+        End If
 
         If String.IsNullOrWhiteSpace(videoParams) Then
             Throw New ErrorAbortException(
@@ -174,6 +195,14 @@ Public Module Av1anIntegration
         Log.WriteLine("Av1an input: StaxRip VapourSynth script (.vpy)")
         Log.WriteLine("Av1an chunk method: omitted (source decoder is defined by the input script)")
         Log.WriteLine("Av1an FFmpeg: " + If(String.IsNullOrWhiteSpace(ffmpegPath), "PATH lookup", ffmpegPath))
+        Log.WriteLine("Av1an source FPS: " + sourceFps.ToString("0.#########", Globalization.CultureInfo.InvariantCulture) +
+                      " (" + scriptInfo.FrameRateNum.ToString() + "/" + scriptInfo.FrameRateDen.ToString() + ")")
+        If GetEncoderName(encoder) = "svt-av1" Then
+            Log.WriteLine("SVT-AV1 FPS parameters: " +
+                          If(Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-num(?:=|\s)") AndAlso
+                             Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-denom(?:=|\s)"),
+                             "explicitly set", "inherited from Y4M/profile"))
+        End If
         Log.WriteLine("Av1an output: " + outputPath)
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
@@ -262,6 +291,9 @@ Public Module Av1anIntegration
         ' Strip those arguments from StaxRip's regular single-process command line.
         Dim switches = "(?i)(?:^|\s)(?:--(?:frames|seek|skip|limit|pass|passes|stats|fpf|output|input|input-res|fps|first-pass|second-pass)(?:=|\s+)|-o\s+)(?:""[^""]*""|'[^']*'|[^\s]+)"
         value = Regex.Replace(value, switches, " ")
+        ' Av1an's SVT wrapper owns progress output; avoid passing the profile's
+        ' duplicate --progress switch to SvtAv1EncApp.
+        value = Regex.Replace(value, "(?i)(?:^|\s)--progress(?:=|\s+)(?:""[^""]*""|'[^']*'|[^\s]+)", " ")
         value = Regex.Replace(value, "(?i)(?:^|\s)-y(?=\s|$)", " ")
         value = Regex.Replace(value, "(?:^|\s)-\s*$", " ")
         value = Regex.Replace(value, "\s+", " ").Trim()
