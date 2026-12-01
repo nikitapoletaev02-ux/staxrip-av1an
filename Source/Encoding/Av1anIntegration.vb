@@ -241,6 +241,8 @@ Public Module Av1anIntegration
             Log.WriteLine("Av1an SVT-AV1 per-scene CRF: " +
                           If(Regex.IsMatch(videoParams, "(?i)(?:^|\s)--crf(?:=|\s)"),
                              "explicitly set", "missing"))
+        Else
+            Log.WriteLine("Av1an Target Quality: disabled (fixed encoder-profile CRF)")
         End If
 
         Using proc As New Proc()
@@ -268,6 +270,75 @@ Public Module Av1anIntegration
 
             proc.PriorityPath = String.Join(";", priorityPaths)
             proc.Start()
+        End Using
+
+        If String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase) Then
+            FixIvfHeaderTiming(outputPath, scriptInfo)
+        End If
+    End Sub
+
+    Private Sub FixIvfHeaderTiming(path As String, scriptInfo As ServerInfo)
+        If Not File.Exists(path) Then
+            Throw New ErrorAbortException(
+                "Av1an output file is missing",
+                "Cannot correct IVF timing because the output file was not created: " + path)
+        End If
+
+        If scriptInfo.FrameRateNum <= 0 OrElse scriptInfo.FrameRateDen <= 0 OrElse scriptInfo.FrameCount <= 0 Then
+            Throw New ErrorAbortException(
+                "Invalid source timing information",
+                "StaxRip did not provide a valid frame rate and frame count for the VapourSynth script.")
+        End If
+
+        Using stream As New FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)
+            If stream.Length < 32 Then
+                Throw New ErrorAbortException(
+                    "Invalid Av1an IVF output",
+                    "The output is shorter than the 32-byte IVF header: " + path)
+            End If
+
+            Dim header(31) As Byte
+            Dim bytesRead = stream.Read(header, 0, header.Length)
+
+            If bytesRead <> header.Length OrElse
+               Encoding.ASCII.GetString(header, 0, 4) <> "DKIF" Then
+
+                Throw New ErrorAbortException(
+                    "Invalid Av1an IVF output",
+                    "The output does not contain a valid IVF DKIF header: " + path)
+            End If
+
+            Dim oldRate = BitConverter.ToUInt32(header, 16)
+            Dim oldScale = BitConverter.ToUInt32(header, 20)
+            Dim oldFrameCount = BitConverter.ToUInt32(header, 24)
+
+            Dim sourceRate = CUInt(scriptInfo.FrameRateNum)
+            Dim sourceScale = CUInt(scriptInfo.FrameRateDen)
+            Dim sourceFrameCount = CUInt(scriptInfo.FrameCount)
+
+            If Not BitConverter.IsLittleEndian Then
+                Array.Reverse(BitConverter.GetBytes(sourceRate))
+                Array.Reverse(BitConverter.GetBytes(sourceScale))
+                Array.Reverse(BitConverter.GetBytes(sourceFrameCount))
+            End If
+
+            Buffer.BlockCopy(BitConverter.GetBytes(sourceRate), 0, header, 16, 4)
+            Buffer.BlockCopy(BitConverter.GetBytes(sourceScale), 0, header, 20, 4)
+            Buffer.BlockCopy(BitConverter.GetBytes(sourceFrameCount), 0, header, 24, 4)
+
+            stream.Position = 0
+            stream.Write(header, 0, header.Length)
+            stream.Flush()
+
+            Log.WriteLine(
+                "Av1an IVF timing: " +
+                oldRate.ToString(Globalization.CultureInfo.InvariantCulture) + "/" +
+                oldScale.ToString(Globalization.CultureInfo.InvariantCulture) + ", frames " +
+                oldFrameCount.ToString(Globalization.CultureInfo.InvariantCulture) +
+                " -> " +
+                sourceRate.ToString(Globalization.CultureInfo.InvariantCulture) + "/" +
+                sourceScale.ToString(Globalization.CultureInfo.InvariantCulture) + ", frames " +
+                sourceFrameCount.ToString(Globalization.CultureInfo.InvariantCulture))
         End Using
     End Sub
 
