@@ -286,11 +286,22 @@ Public Class Proc
 
             SetEnvironmentVariables(Process)
 
-            If Not String.IsNullOrWhiteSpace(PriorityPath) AndAlso Directory.Exists(PriorityPath) Then
-                Dim environment = Process.StartInfo.EnvironmentVariables
-                Dim paths = If(environment("path"), "").Split(";"c).Where(
-                    Function(item) Not String.Equals(item.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), PriorityPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
-                environment("path") = PriorityPath + ";" + String.Join(";", paths)
+            If Not String.IsNullOrWhiteSpace(PriorityPath) Then
+                ' Multiple priority directories may be provided in order, separated by semicolons.
+                ' Remove duplicates from the inherited PATH before prepending them.
+                Dim priorityPaths = PriorityPath.Split(";"c).
+                    Select(Function(item) item.Trim()).
+                    Where(Function(item) item <> "" AndAlso Directory.Exists(item)).
+                    Select(Function(item) item.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).
+                    Distinct(StringComparer.OrdinalIgnoreCase).
+                    ToArray()
+
+                If priorityPaths.Length > 0 Then
+                    Dim environment = Process.StartInfo.EnvironmentVariables
+                    Dim paths = If(environment("path"), "").Split(";"c).Where(
+                        Function(item) Not priorityPaths.Contains(item.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparer.OrdinalIgnoreCase))
+                    environment("path") = String.Join(";", priorityPaths) + ";" + String.Join(";", paths)
+                End If
             End If
 
             Process.Start()
