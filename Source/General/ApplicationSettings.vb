@@ -10,6 +10,8 @@ Public Class ApplicationSettings
     Public AllowToolsWithWrongVersion As Boolean
     Public Av1anPath As String = "av1an.exe"
     Public Av1anWorkers As Integer
+    ' Retained for compatibility with existing settings files. The Av1an adapter now
+    ' always passes a StaxRip-generated .vpy, so Av1an's chunk-method override is not used.
     Public Av1anChunkMethod As String = "auto"
     Public Av1anVspipeArgs As String = "encode=1"
     Public Av1anExtraArgs As String = ""
