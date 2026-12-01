@@ -122,16 +122,26 @@ Public Module Av1anIntegration
         Dim resumeSession = s.Av1anResume AndAlso Directory.GetFileSystemEntries(tempPath).Length > 0
         Dim passCount = GetPassCount(encoder)
         Dim videoParams = GetVideoParameters(encoder)
+        Dim useTargetQuality = s.Av1anTargetQualityEnabled AndAlso GetEncoderName(encoder) = "svt-av1"
 
-        If s.Av1anTargetQualityEnabled Then
+        If useTargetQuality Then
             ValidateTargetQualitySettings()
             videoParams = EnsureSvtCrfParameter(encoder, videoParams)
         End If
 
         Dim scriptInfo = p.Script.GetInfo()
-        Dim sourceFps = If(scriptInfo.FrameRateDen > 0,
-                           scriptInfo.FrameRateNum / CDbl(scriptInfo.FrameRateDen),
-                           0)
+
+        If scriptInfo Is Nothing OrElse
+           scriptInfo.FrameRateNum <= 0 OrElse
+           scriptInfo.FrameRateDen <= 0 OrElse
+           scriptInfo.FrameCount <= 0 Then
+
+            Throw New ErrorAbortException(
+                "Invalid VapourSynth source information",
+                "StaxRip could not determine a valid frame rate and frame count for the active VapourSynth script. Check the source script before starting Av1an.")
+        End If
+
+        Dim sourceFps = scriptInfo.FrameRateNum / CDbl(scriptInfo.FrameRateDen)
 
         ' SVT-AV1-HDR can otherwise write the default 30 FPS into the IVF header
         ' for this input path. Pass the exact FrameServer rate so the chunk IVF
@@ -142,10 +152,15 @@ Public Module Av1anIntegration
             Dim hasSvtFpsNum = Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-num(?:=|\s)")
             Dim hasSvtFpsDen = Regex.IsMatch(videoParams, "(?i)(?:^|\s)--fps-denom(?:=|\s)")
 
-            If Not hasSvtFpsNum AndAlso Not hasSvtFpsDen Then
+            ' Preserve an explicitly configured half if present, but never leave the
+            ' other half to SVT-AV1's 30 FPS default.
+            If Not hasSvtFpsNum Then
                 videoParams += " --fps-num " +
-                    scriptInfo.FrameRateNum.ToString(Globalization.CultureInfo.InvariantCulture) +
-                    " --fps-denom " +
+                    scriptInfo.FrameRateNum.ToString(Globalization.CultureInfo.InvariantCulture)
+            End If
+
+            If Not hasSvtFpsDen Then
+                videoParams += " --fps-denom " +
                     scriptInfo.FrameRateDen.ToString(Globalization.CultureInfo.InvariantCulture)
             End If
         End If
@@ -168,7 +183,7 @@ Public Module Av1anIntegration
             "-y"
         }
 
-        If s.Av1anTargetQualityEnabled Then
+        If useTargetQuality Then
             arguments.Add("--target-metric")
             arguments.Add("vmaf")
             arguments.Add("--target-quality")
@@ -213,6 +228,10 @@ Public Module Av1anIntegration
         Dim encoderPackage = GetEncoderPackage(encoder)
         Dim ffmpegPath = Package.ffmpeg.Path
 
+        If useTargetQuality Then
+            VerifyVmafSupport(ffmpegPath)
+        End If
+
         Log.WriteLine("Av1an encoder: " + GetEncoderName(encoder))
         Log.WriteLine("Av1an input: StaxRip VapourSynth script (.vpy)")
         Log.WriteLine("Av1an chunk method: omitted (source decoder is defined by the input script)")
@@ -229,7 +248,7 @@ Public Module Av1anIntegration
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
 
-        If s.Av1anTargetQualityEnabled Then
+        If useTargetQuality Then
             Log.WriteLine("Av1an Target Quality: VMAF " + s.Av1anTargetQuality.Trim())
             Log.WriteLine("Av1an Target Quality probes: " +
                           s.Av1anTargetProbes.ToString() +
@@ -241,8 +260,10 @@ Public Module Av1anIntegration
             Log.WriteLine("Av1an SVT-AV1 per-scene CRF: " +
                           If(Regex.IsMatch(videoParams, "(?i)(?:^|\s)--crf(?:=|\s)"),
                              "explicitly set", "missing"))
+        ElseIf s.Av1anTargetQualityEnabled Then
+            Log.WriteLine("Av1an Target Quality: not applied (per-scene CRF currently requires an SVT-AV1 encoder profile)")
         Else
-            Log.WriteLine("Av1an Target Quality: disabled (fixed encoder-profile CRF)")
+            Log.WriteLine("Av1an Target Quality: disabled (fixed encoder-profile quality setting)")
         End If
 
         Using proc As New Proc()
@@ -277,14 +298,55 @@ Public Module Av1anIntegration
         End If
     End Sub
 
+    Private Sub VerifyVmafSupport(ffmpegPath As String)
+        If String.IsNullOrWhiteSpace(ffmpegPath) OrElse Not File.Exists(ffmpegPath) Then
+            Throw New ErrorAbortException(
+                "FFmpeg is not available for VMAF Target Quality",
+                "StaxRip's selected FFmpeg executable was not found. Configure a valid FFmpeg path under Tools > Settings > Apps and make sure that build includes libvmaf.")
+        End If
+
+        Dim filterList = ""
+
+        Try
+            filterList = ProcessHelp.GetConsoleOutput(ffmpegPath, "-filters", False)
+
+            If String.IsNullOrWhiteSpace(filterList) OrElse
+               filterList.IndexOf("libvmaf", StringComparison.OrdinalIgnoreCase) < 0 Then
+
+                filterList = ProcessHelp.GetConsoleOutput(ffmpegPath, "-filters", True)
+            End If
+        Catch ex As Exception
+            Throw New ErrorAbortException(
+                "Cannot verify FFmpeg VMAF support",
+                "StaxRip could not query the selected FFmpeg build for its filters." + BR2 +
+                ffmpegPath + BR2 + ex.Message)
+        End Try
+
+        If String.IsNullOrWhiteSpace(filterList) OrElse
+           filterList.IndexOf("libvmaf", StringComparison.OrdinalIgnoreCase) < 0 Then
+
+            Throw New ErrorAbortException(
+                "FFmpeg does not include libvmaf",
+                "Per-scene CRF (VMAF Target Quality) requires an FFmpeg build with the libvmaf filter." + BR2 +
+                "The selected executable is:" + BR2 + ffmpegPath + BR2 +
+                "Install/select an FFmpeg build that includes libvmaf, or disable per-scene CRF in Tools > Settings > Av1an.")
+        End If
+
+        Log.WriteLine("Av1an Target Quality FFmpeg check: libvmaf available (" + ffmpegPath + ")")
+    End Sub
+
     Private Sub FixIvfHeaderTiming(path As String, scriptInfo As ServerInfo)
         If Not File.Exists(path) Then
             Throw New ErrorAbortException(
                 "Av1an output file is missing",
-                "Cannot correct IVF timing because the output file was not created: " + path)
+                "Cannot validate IVF timing because the output file was not created: " + path)
         End If
 
-        If scriptInfo.FrameRateNum <= 0 OrElse scriptInfo.FrameRateDen <= 0 OrElse scriptInfo.FrameCount <= 0 Then
+        If scriptInfo Is Nothing OrElse
+           scriptInfo.FrameRateNum <= 0 OrElse
+           scriptInfo.FrameRateDen <= 0 OrElse
+           scriptInfo.FrameCount <= 0 Then
+
             Throw New ErrorAbortException(
                 "Invalid source timing information",
                 "StaxRip did not provide a valid frame rate and frame count for the VapourSynth script.")
@@ -298,14 +360,74 @@ Public Module Av1anIntegration
             End If
 
             Dim header(31) As Byte
-            Dim bytesRead = stream.Read(header, 0, header.Length)
+            Dim headerRead = 0
 
-            If bytesRead <> header.Length OrElse
+            While headerRead < header.Length
+                Dim count = stream.Read(header, headerRead, header.Length - headerRead)
+
+                If count = 0 Then Exit While
+                headerRead += count
+            End While
+
+            If headerRead <> header.Length OrElse
                Encoding.ASCII.GetString(header, 0, 4) <> "DKIF" Then
 
                 Throw New ErrorAbortException(
                     "Invalid Av1an IVF output",
                     "The output does not contain a valid IVF DKIF header: " + path)
+            End If
+
+            ' Count actual IVF frame records instead of blindly writing the expected
+            ' count into the header. Otherwise a truncated encode could look complete.
+            Dim actualFrameCount As Long
+            Dim frameHeader(11) As Byte
+            stream.Position = 32
+
+            While stream.Position < stream.Length
+                If stream.Length - stream.Position < frameHeader.Length Then
+                    Throw New ErrorAbortException(
+                        "Truncated Av1an IVF output",
+                        "An incomplete IVF frame record was found at byte " +
+                        stream.Position.ToString(Globalization.CultureInfo.InvariantCulture) + ".")
+                End If
+
+                Dim frameHeaderRead = 0
+
+                While frameHeaderRead < frameHeader.Length
+                    Dim count = stream.Read(frameHeader, frameHeaderRead, frameHeader.Length - frameHeaderRead)
+
+                    If count = 0 Then Exit While
+                    frameHeaderRead += count
+                End While
+
+                If frameHeaderRead <> frameHeader.Length Then
+                    Throw New ErrorAbortException(
+                        "Truncated Av1an IVF output",
+                        "Could not read a complete IVF frame record: " + path)
+                End If
+
+                Dim frameSize = CLng(BitConverter.ToUInt32(frameHeader, 0))
+
+                If frameSize <= 0 OrElse frameSize > stream.Length - stream.Position Then
+                    Throw New ErrorAbortException(
+                        "Invalid Av1an IVF frame",
+                        "An IVF frame has an invalid or truncated payload at frame " +
+                        actualFrameCount.ToString(Globalization.CultureInfo.InvariantCulture) + ".")
+                End If
+
+                stream.Seek(frameSize, SeekOrigin.Current)
+                actualFrameCount += 1
+            End While
+
+            If actualFrameCount <> scriptInfo.FrameCount Then
+                Throw New ErrorAbortException(
+                    "Av1an encoded frame count does not match the source",
+                    "The VapourSynth script contains " +
+                    scriptInfo.FrameCount.ToString(Globalization.CultureInfo.InvariantCulture) +
+                    " frames, but the final IVF contains " +
+                    actualFrameCount.ToString(Globalization.CultureInfo.InvariantCulture) +
+                    " frames." + BR2 +
+                    "The IVF header was not modified. Check Av1an's scene/chunk logs and the source script.")
             End If
 
             Dim oldRate = BitConverter.ToUInt32(header, 16)
@@ -314,25 +436,26 @@ Public Module Av1anIntegration
 
             Dim sourceRate = CUInt(scriptInfo.FrameRateNum)
             Dim sourceScale = CUInt(scriptInfo.FrameRateDen)
-            Dim sourceFrameCount = CUInt(scriptInfo.FrameCount)
+            Dim verifiedFrameCount = CUInt(actualFrameCount)
 
             Buffer.BlockCopy(BitConverter.GetBytes(sourceRate), 0, header, 16, 4)
             Buffer.BlockCopy(BitConverter.GetBytes(sourceScale), 0, header, 20, 4)
-            Buffer.BlockCopy(BitConverter.GetBytes(sourceFrameCount), 0, header, 24, 4)
+            Buffer.BlockCopy(BitConverter.GetBytes(verifiedFrameCount), 0, header, 24, 4)
 
             stream.Position = 0
             stream.Write(header, 0, header.Length)
             stream.Flush()
 
             Log.WriteLine(
-                "Av1an IVF timing: " +
+                "Av1an IVF timing validated: " +
                 oldRate.ToString(Globalization.CultureInfo.InvariantCulture) + "/" +
-                oldScale.ToString(Globalization.CultureInfo.InvariantCulture) + ", frames " +
+                oldScale.ToString(Globalization.CultureInfo.InvariantCulture) + ", header frames " +
                 oldFrameCount.ToString(Globalization.CultureInfo.InvariantCulture) +
+                ", actual frames " + actualFrameCount.ToString(Globalization.CultureInfo.InvariantCulture) +
                 " -> " +
                 sourceRate.ToString(Globalization.CultureInfo.InvariantCulture) + "/" +
                 sourceScale.ToString(Globalization.CultureInfo.InvariantCulture) + ", frames " +
-                sourceFrameCount.ToString(Globalization.CultureInfo.InvariantCulture))
+                verifiedFrameCount.ToString(Globalization.CultureInfo.InvariantCulture))
         End Using
     End Sub
 
@@ -584,3 +707,4 @@ Public Module Av1anIntegration
         Return result.ToString()
     End Function
 End Module
+
