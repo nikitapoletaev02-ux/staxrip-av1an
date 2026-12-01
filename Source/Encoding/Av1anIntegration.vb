@@ -207,6 +207,17 @@ Public Module Av1anIntegration
             ' VMAF probes. Older versions expose --probe-slow for the same purpose.
             Dim av1anHelp = GetAv1anHelpText(executable)
 
+            If Not String.IsNullOrWhiteSpace(av1anHelp) AndAlso
+               (av1anHelp.IndexOf("--target-quality", StringComparison.OrdinalIgnoreCase) < 0 OrElse
+                av1anHelp.IndexOf("--target-metric", StringComparison.OrdinalIgnoreCase) < 0) Then
+
+                Throw New ErrorAbortException(
+                    "Installed Av1an does not support Target Quality",
+                    "The selected Av1an executable does not expose the --target-quality and --target-metric options required for per-scene CRF." + BR2 +
+                    "Install a compatible legacy Av1an v0 build, or disable per-scene CRF in Tools > Settings > Av1an." + BR2 +
+                    executable)
+            End If
+
             If av1anHelp.IndexOf("--probe-video-params", StringComparison.OrdinalIgnoreCase) >= 0 Then
                 arguments.Add("--probe-video-params")
                 arguments.Add("copy")
@@ -571,10 +582,10 @@ Public Module Av1anIntegration
         End If
 
         If Regex.IsMatch(If(s.Av1anExtraArgs, ""),
-                         "(?i)(?:^|\s)--(?:target-quality|target-metric|probes|probing-rate|probe-res)(?:=|\s|$)") Then
+                         "(?i)(?:^|\s)--(?:target-quality|target-metric|probes|probing-rate|probe-res|probe-video-params|probe-slow)(?:=|\s|$)") Then
             Throw New ErrorAbortException(
                 "Target Quality options are managed by StaxRip",
-                "Remove --target-quality, --target-metric, --probes, --probing-rate and --probe-res from Additional Av1an arguments.")
+                "Remove --target-quality, --target-metric, --probes, --probing-rate, --probe-res, --probe-video-params and --probe-slow from Additional Av1an arguments.")
         End If
     End Sub
 
