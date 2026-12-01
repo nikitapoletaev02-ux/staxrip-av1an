@@ -145,7 +145,12 @@ Public Class ApplicationSettings
         Versions = If(Versions, New Dictionary(Of String, Integer))
 
         If String.IsNullOrWhiteSpace(Av1anPath) Then Av1anPath = "av1an.exe"
-        If String.IsNullOrWhiteSpace(Av1anChunkMethod) Then Av1anChunkMethod = "auto"
+        If String.IsNullOrWhiteSpace(Av1anChunkMethod) OrElse
+           Av1anChunkMethod.Equals("lsmash", StringComparison.OrdinalIgnoreCase) Then
+
+            'Migrate the original default to automatic detection so users without L-SMASH do not fail immediately.
+            Av1anChunkMethod = "auto"
+        End If
         If Av1anVspipeArgs Is Nothing Then Av1anVspipeArgs = "encode=1"
         If Av1anExtraArgs Is Nothing Then Av1anExtraArgs = ""
 
