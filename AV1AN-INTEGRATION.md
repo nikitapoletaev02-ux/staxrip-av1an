@@ -14,6 +14,8 @@ This branch adds an optional Av1an backend to StaxRip.
 - Av1an writes to the selected encoder's normal output path using FFmpeg concatenation, allowing the existing StaxRip muxing step to continue.
 - The selected encoder package directory and StaxRip's resolved FFmpeg package directory are placed first in the Av1an process PATH, in that order. Av1an uses FFmpeg for pixel-format conversion when the VapourSynth input bit depth differs from its output pipe format.
 - The exact StaxRip FrameServer frame-rate numerator and denominator are passed to SVT-AV1 (`--fps-num` / `--fps-denom`) unless the encoder profile already specifies them, so IVF chunk headers retain the source timing. Av1an's own `--progress` flag is used without duplicating the encoder-profile switch.
+- Optional VMAF Target Quality mode. When enabled, Av1an probes each scene chunk and searches for an SVT-AV1 CRF that reaches the configured VMAF score/range. The adapter explicitly supplies the selected profile CRF even when StaxRip would normally omit a default-valued parameter.
+- Target Quality is disabled by default and initially supports SVT-AV1 profiles in Quality/CRF rate-control mode. The selected FFmpeg build must include `libvmaf`; Av1an will report an error if it is unavailable. Probe count, probing rate and optional probe resolution are configurable in Tools > Settings > Av1an.
 
 The Av1an executable is an external dependency. Set its path under Tools > Settings > Av1an, or leave av1an.exe when it is available in PATH.
 
@@ -23,6 +25,7 @@ The Av1an executable is an external dependency. Set its path under Tools > Setti
 - The legacy CLI consumes VapourSynth scripts directly. AviSynth projects are rejected with an explanatory error rather than being sent through an unsupported path.
 - StaxRip NVEncC, QSVEncC, VCEEncC, FFmpeg-only profiles and vvenc are not legacy Av1an v0 backends. They remain available with Av1an switched off.
 - Av1an's v0 CLI supports up to two passes. Three-pass x264/x265 profiles are rejected.
+- Target Quality is currently limited to SVT-AV1 Quality/CRF profiles and VMAF. Other metrics are not enabled in the StaxRip UI because legacy Av1an requires additional metric-specific VapourSynth plugins and chunk-method validation; the integration intentionally omits Av1an's chunk-method override for its prebuilt StaxRip VapourSynth script.
 - Av1an must be installed with its required runtime dependencies. Source plugins loaded explicitly by the StaxRip `.vpy` script do not need to be separately auto-detected by Av1an's startup plugin probe.
 
 ## Build
