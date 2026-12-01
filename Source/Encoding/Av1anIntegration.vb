@@ -571,23 +571,33 @@ Public Module Av1anIntegration
             Return videoParams
         End If
 
-        Dim crfProperty = paramsObject.GetType().GetProperty("ConstantRateFactor")
-        Dim crfObject = If(crfProperty Is Nothing, Nothing, crfProperty.GetValue(paramsObject, Nothing))
+        ' Most SVT profiles expose ConstantRateFactor. SVT-AV1 Essential uses
+        ' separate high/low-resolution CRF parameters, only one of which is visible.
+        Dim crfObject As Object = Nothing
+
+        For Each propertyName In {"ConstantRateFactor", "ConstantRateFactorHigh", "ConstantRateFactorLow"}
+            Dim crfProperty = paramsObject.GetType().GetProperty(propertyName)
+
+            If crfProperty Is Nothing Then Continue For
+
+            Dim candidate = crfProperty.GetValue(paramsObject, Nothing)
+            If candidate Is Nothing Then Continue For
+
+            Dim visibleProperty = candidate.GetType().GetProperty("Visible")
+            Dim isVisible = visibleProperty Is Nothing OrElse
+                Convert.ToBoolean(visibleProperty.GetValue(candidate, Nothing),
+                                  Globalization.CultureInfo.InvariantCulture)
+
+            If isVisible Then
+                crfObject = candidate
+                Exit For
+            End If
+        Next
 
         If crfObject Is Nothing Then
             Throw New ErrorAbortException(
-                "SVT-AV1 CRF parameter is unavailable",
-                "The selected SVT-AV1 profile does not expose a Constant Rate Factor value.")
-        End If
-
-        Dim visibleProperty = crfObject.GetType().GetProperty("Visible")
-        If visibleProperty IsNot Nothing AndAlso
-           Not Convert.ToBoolean(visibleProperty.GetValue(crfObject, Nothing),
-                                 Globalization.CultureInfo.InvariantCulture) Then
-
-            Throw New ErrorAbortException(
                 "SVT-AV1 CRF parameter is not active",
-                "Select an SVT-AV1 profile configuration that uses CRF rather than fixed QP.")
+                "The selected SVT-AV1 profile must use Quality (CRF) rate control with an active CRF parameter. Fixed QP and VBR/CBR modes cannot be used for per-scene CRF.")
         End If
 
         Dim crfValueProperty = crfObject.GetType().GetProperty("Value")
