@@ -122,6 +122,12 @@ Public Module Av1anIntegration
         Dim resumeSession = s.Av1anResume AndAlso Directory.GetFileSystemEntries(tempPath).Length > 0
         Dim passCount = GetPassCount(encoder)
         Dim videoParams = GetVideoParameters(encoder)
+
+        If s.Av1anTargetQualityEnabled Then
+            ValidateTargetQualitySettings()
+            videoParams = EnsureSvtCrfParameter(encoder, videoParams)
+        End If
+
         Dim scriptInfo = p.Script.GetInfo()
         Dim sourceFps = If(scriptInfo.FrameRateDen > 0,
                            scriptInfo.FrameRateNum / CDbl(scriptInfo.FrameRateDen),
@@ -161,6 +167,22 @@ Public Module Av1anIntegration
             "--temp", tempPath,
             "-y"
         }
+
+        If s.Av1anTargetQualityEnabled Then
+            arguments.Add("--target-metric")
+            arguments.Add("vmaf")
+            arguments.Add("--target-quality")
+            arguments.Add(s.Av1anTargetQuality.Trim())
+            arguments.Add("--probes")
+            arguments.Add(s.Av1anTargetProbes.ToString(Globalization.CultureInfo.InvariantCulture))
+            arguments.Add("--probing-rate")
+            arguments.Add(s.Av1anTargetProbingRate.ToString(Globalization.CultureInfo.InvariantCulture))
+
+            If Not String.IsNullOrWhiteSpace(s.Av1anTargetProbeResolution) Then
+                arguments.Add("--probe-res")
+                arguments.Add(s.Av1anTargetProbeResolution.Trim().ToLowerInvariant())
+            End If
+        End If
 
         ' StaxRip passes an already-generated VapourSynth script (.vpy).
         ' Legacy Av1an's -m option is only relevant when Av1an opens a video file itself.
@@ -207,6 +229,20 @@ Public Module Av1anIntegration
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
 
+        If s.Av1anTargetQualityEnabled Then
+            Log.WriteLine("Av1an Target Quality: VMAF " + s.Av1anTargetQuality.Trim())
+            Log.WriteLine("Av1an Target Quality probes: " +
+                          s.Av1anTargetProbes.ToString() +
+                          ", probing rate: " +
+                          s.Av1anTargetProbingRate.ToString())
+            If Not String.IsNullOrWhiteSpace(s.Av1anTargetProbeResolution) Then
+                Log.WriteLine("Av1an Target Quality probe resolution: " + s.Av1anTargetProbeResolution.Trim())
+            End If
+            Log.WriteLine("Av1an SVT-AV1 per-scene CRF: " +
+                          If(Regex.IsMatch(videoParams, "(?i)(?:^|\s)--crf(?:=|\s)"),
+                             "explicitly set", "missing"))
+        End If
+
         Using proc As New Proc()
             proc.Header = "Video encoding with Av1an (" + encoder.Name + ")"
             proc.File = executable
@@ -234,6 +270,160 @@ Public Module Av1anIntegration
             proc.Start()
         End Using
     End Sub
+
+    Private Sub ValidateTargetQualitySettings()
+        Dim target = If(s.Av1anTargetQuality, "").Trim()
+
+        If target = "" Then
+            Throw New ErrorAbortException(
+                "Av1an Target Quality is not configured",
+                "Enter a VMAF target score or range, for example 93-95.")
+        End If
+
+        Dim values = target.Split("-"c)
+        Dim minScore As Double
+        Dim maxScore As Double
+
+        If values.Length = 1 Then
+            If Not Double.TryParse(values(0).Trim(),
+                                   Globalization.NumberStyles.Float,
+                                   Globalization.CultureInfo.InvariantCulture,
+                                   minScore) OrElse
+               minScore < 0 OrElse minScore > 100 Then
+
+                Throw New ErrorAbortException(
+                    "Invalid VMAF target score",
+                    "Use a score from 0 to 100, or a range such as 93-95.")
+            End If
+        ElseIf values.Length = 2 Then
+            If Not Double.TryParse(values(0).Trim(),
+                                   Globalization.NumberStyles.Float,
+                                   Globalization.CultureInfo.InvariantCulture,
+                                   minScore) OrElse
+               Not Double.TryParse(values(1).Trim(),
+                                   Globalization.NumberStyles.Float,
+                                   Globalization.CultureInfo.InvariantCulture,
+                                   maxScore) OrElse
+               minScore < 0 OrElse maxScore > 100 OrElse minScore >= maxScore Then
+
+                Throw New ErrorAbortException(
+                    "Invalid VMAF target range",
+                    "Use two scores from 0 to 100, with the first lower than the second, for example 93-95.")
+            End If
+        Else
+            Throw New ErrorAbortException(
+                "Invalid VMAF target range",
+                "Use one score or a range with two values, for example 93-95.")
+        End If
+
+        If s.Av1anTargetProbes < 1 Then
+            Throw New ErrorAbortException(
+                "Invalid Target Quality probe count",
+                "The number of probes must be at least 1. Four or more probes are recommended.")
+        End If
+
+        If s.Av1anTargetProbingRate < 1 OrElse s.Av1anTargetProbingRate > 4 Then
+            Throw New ErrorAbortException(
+                "Invalid Target Quality probing rate",
+                "The probing rate must be from 1 to 4.")
+        End If
+
+        If Not String.IsNullOrWhiteSpace(s.Av1anTargetProbeResolution) Then
+            Dim resolution = s.Av1anTargetProbeResolution.Trim().ToLowerInvariant().Split("x"c)
+            Dim width As Integer
+            Dim height As Integer
+
+            If resolution.Length <> 2 OrElse
+               Not Integer.TryParse(resolution(0), width) OrElse
+               Not Integer.TryParse(resolution(1), height) OrElse
+               width < 1 OrElse height < 1 Then
+
+                Throw New ErrorAbortException(
+                    "Invalid Target Quality probe resolution",
+                    "Use the widthxheight format, for example 1920x1080.")
+            End If
+        End If
+
+        If Regex.IsMatch(If(s.Av1anExtraArgs, ""),
+                         "(?i)(?:^|\s)--(?:target-quality|target-metric|probes|probing-rate|probe-res)(?:=|\s|$)") Then
+            Throw New ErrorAbortException(
+                "Target Quality options are managed by StaxRip",
+                "Remove --target-quality, --target-metric, --probes, --probing-rate and --probe-res from Additional Av1an arguments.")
+        End If
+    End Sub
+
+    Private Function EnsureSvtCrfParameter(encoder As VideoEncoder, videoParams As String) As String
+        If GetEncoderName(encoder) <> "svt-av1" Then
+            Throw New ErrorAbortException(
+                "Av1an Target Quality currently requires an SVT-AV1 profile",
+                "Select one of the StaxRip SVT-AV1 encoder profiles, and use Quality (CRF) rate control.")
+        End If
+
+        Dim paramsProperty = encoder.GetType().GetProperty("Params")
+        Dim paramsObject = If(paramsProperty Is Nothing, Nothing, paramsProperty.GetValue(encoder, Nothing))
+
+        If paramsObject Is Nothing Then
+            Throw New ErrorAbortException(
+                "Cannot read SVT-AV1 encoder parameters",
+                "The selected SVT-AV1 profile does not expose its parameter set to the Av1an adapter.")
+        End If
+
+        Dim rateControlProperty = paramsObject.GetType().GetProperty("RateControlMode")
+        Dim rateControlObject = If(rateControlProperty Is Nothing, Nothing, rateControlProperty.GetValue(paramsObject, Nothing))
+        Dim rateControlValueProperty = If(rateControlObject Is Nothing, Nothing, rateControlObject.GetType().GetProperty("Value"))
+
+        If rateControlValueProperty Is Nothing OrElse
+           Convert.ToInt32(rateControlValueProperty.GetValue(rateControlObject, Nothing),
+                           Globalization.CultureInfo.InvariantCulture) <> 0 Then
+
+            Throw New ErrorAbortException(
+                "Av1an Target Quality requires CRF rate control",
+                "Change the SVT-AV1 Rate Control Mode to Quality (CRF). Target Quality cannot be used with VBR or CBR.")
+        End If
+
+        If Regex.IsMatch(If(videoParams, ""), "(?i)(?:^|\s)--crf(?:=|\s)") Then
+            Return videoParams
+        End If
+
+        Dim crfProperty = paramsObject.GetType().GetProperty("ConstantRateFactor")
+        Dim crfObject = If(crfProperty Is Nothing, Nothing, crfProperty.GetValue(paramsObject, Nothing))
+
+        If crfObject Is Nothing Then
+            Throw New ErrorAbortException(
+                "SVT-AV1 CRF parameter is unavailable",
+                "The selected SVT-AV1 profile does not expose a Constant Rate Factor value.")
+        End If
+
+        Dim visibleProperty = crfObject.GetType().GetProperty("Visible")
+        If visibleProperty IsNot Nothing AndAlso
+           Not Convert.ToBoolean(visibleProperty.GetValue(crfObject, Nothing),
+                                 Globalization.CultureInfo.InvariantCulture) Then
+
+            Throw New ErrorAbortException(
+                "SVT-AV1 CRF parameter is not active",
+                "Select an SVT-AV1 profile configuration that uses CRF rather than fixed QP.")
+        End If
+
+        Dim crfValueProperty = crfObject.GetType().GetProperty("Value")
+        If crfValueProperty Is Nothing Then
+            Throw New ErrorAbortException(
+                "SVT-AV1 CRF value is unavailable",
+                "The selected profile does not expose its CRF value.")
+        End If
+
+        Dim crfValue = crfValueProperty.GetValue(crfObject, Nothing)
+        Dim crfText = Convert.ToString(crfValue, Globalization.CultureInfo.InvariantCulture)
+
+        If String.IsNullOrWhiteSpace(crfText) Then
+            Throw New ErrorAbortException(
+                "SVT-AV1 CRF value is empty",
+                "Set a CRF value in the selected SVT-AV1 profile.")
+        End If
+
+        ' StaxRip omits a profile's default CRF from its normal command line.
+        ' Av1an Target Quality needs that switch explicitly so it can replace it per chunk.
+        Return (If(videoParams, "") + " --crf " + crfText).Trim()
+    End Function
 
     Private Function GetPassCount(encoder As VideoEncoder) As Integer
         If TypeOf encoder Is x265Enc Then
