@@ -168,10 +168,12 @@ Public Module Av1anIntegration
         End If
 
         Dim encoderPackage = GetEncoderPackage(encoder)
+        Dim ffmpegPath = Package.ffmpeg.Path
 
         Log.WriteLine("Av1an encoder: " + GetEncoderName(encoder))
         Log.WriteLine("Av1an input: StaxRip VapourSynth script (.vpy)")
         Log.WriteLine("Av1an chunk method: omitted (source decoder is defined by the input script)")
+        Log.WriteLine("Av1an FFmpeg: " + If(String.IsNullOrWhiteSpace(ffmpegPath), "PATH lookup", ffmpegPath))
         Log.WriteLine("Av1an output: " + outputPath)
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
@@ -186,10 +188,20 @@ Public Module Av1anIntegration
             proc.FrameCount = p.Script.GetFrameCount
             proc.OutputFiles = {outputPath}
 
+            ' Av1an launches FFmpeg by name for pixel-format conversion (for example 8-bit
+            ' VapourSynth input to its default 10-bit pipe). Keep the selected encoder first,
+            ' then StaxRip's resolved FFmpeg package, so unrelated binaries cannot shadow either.
+            Dim priorityPaths As New List(Of String)
+
             If encoderPackage IsNot Nothing Then
-                proc.PriorityPath = encoderPackage.Directory
+                priorityPaths.Add(encoderPackage.Directory)
             End If
 
+            If Not String.IsNullOrWhiteSpace(ffmpegPath) AndAlso File.Exists(ffmpegPath) Then
+                priorityPaths.Add(Path.GetDirectoryName(ffmpegPath))
+            End If
+
+            proc.PriorityPath = String.Join(";", priorityPaths)
             proc.Start()
         End Using
     End Sub
