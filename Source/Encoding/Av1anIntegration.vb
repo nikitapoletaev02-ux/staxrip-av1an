@@ -316,12 +316,6 @@ Public Module Av1anIntegration
             Dim sourceScale = CUInt(scriptInfo.FrameRateDen)
             Dim sourceFrameCount = CUInt(scriptInfo.FrameCount)
 
-            If Not BitConverter.IsLittleEndian Then
-                Array.Reverse(BitConverter.GetBytes(sourceRate))
-                Array.Reverse(BitConverter.GetBytes(sourceScale))
-                Array.Reverse(BitConverter.GetBytes(sourceFrameCount))
-            End If
-
             Buffer.BlockCopy(BitConverter.GetBytes(sourceRate), 0, header, 16, 4)
             Buffer.BlockCopy(BitConverter.GetBytes(sourceScale), 0, header, 20, 4)
             Buffer.BlockCopy(BitConverter.GetBytes(sourceFrameCount), 0, header, 24, 4)
