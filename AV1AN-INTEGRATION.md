@@ -13,6 +13,7 @@ This branch adds an optional Av1an backend to StaxRip.
 - StaxRip's own chunk encoding is bypassed while Av1an is enabled.
 - Av1an writes to the selected encoder's normal output path using FFmpeg concatenation, allowing the existing StaxRip muxing step to continue.
 - The selected encoder package directory and StaxRip's resolved FFmpeg package directory are placed first in the Av1an process PATH, in that order. Av1an uses FFmpeg for pixel-format conversion when the VapourSynth input bit depth differs from its output pipe format.
+- The exact StaxRip FrameServer frame-rate numerator and denominator are passed to SVT-AV1 (`--fps-num` / `--fps-denom`) unless the encoder profile already specifies them, so IVF chunk headers retain the source timing. Av1an's own `--progress` flag is used without duplicating the encoder-profile switch.
 
 The Av1an executable is an external dependency. Set its path under Tools > Settings > Av1an, or leave av1an.exe when it is available in PATH.
 
