@@ -186,6 +186,8 @@ Public Module Av1anIntegration
             "-y"
         }
 
+        Dim targetQualityProbeMode = ""
+
         If useTargetQuality Then
             arguments.Add("--target-metric")
             arguments.Add("vmaf")
@@ -199,6 +201,21 @@ Public Module Av1anIntegration
             If Not String.IsNullOrWhiteSpace(s.Av1anTargetProbeResolution) Then
                 arguments.Add("--probe-res")
                 arguments.Add(s.Av1anTargetProbeResolution.Trim().ToLowerInvariant())
+            End If
+
+            ' Newer Av1an versions can copy the actual encode parameters into the
+            ' VMAF probes. Older versions expose --probe-slow for the same purpose.
+            Dim av1anHelp = GetAv1anHelpText(executable)
+
+            If av1anHelp.IndexOf("--probe-video-params", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                arguments.Add("--probe-video-params")
+                arguments.Add("copy")
+                targetQualityProbeMode = "copy of final encoder parameters"
+            ElseIf av1anHelp.IndexOf("--probe-slow", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                arguments.Add("--probe-slow")
+                targetQualityProbeMode = "legacy --probe-slow using encoder parameters"
+            Else
+                targetQualityProbeMode = "Av1an built-in fast probe defaults (CLI has no parameter-copy option)"
             End If
         End If
 
@@ -257,6 +274,7 @@ Public Module Av1anIntegration
                           s.Av1anTargetProbes.ToString() +
                           ", probing rate: " +
                           s.Av1anTargetProbingRate.ToString())
+            Log.WriteLine("Av1an Target Quality probe parameters: " + targetQualityProbeMode)
             If Not String.IsNullOrWhiteSpace(s.Av1anTargetProbeResolution) Then
                 Log.WriteLine("Av1an Target Quality probe resolution: " + s.Av1anTargetProbeResolution.Trim())
             End If
@@ -300,6 +318,24 @@ Public Module Av1anIntegration
             FixIvfHeaderTiming(outputPath, scriptInfo)
         End If
     End Sub
+
+    Private Function GetAv1anHelpText(executable As String) As String
+        Try
+            Dim help = ProcessHelp.GetConsoleOutput(executable, "--help", False)
+
+            If String.IsNullOrWhiteSpace(help) Then
+                help = ProcessHelp.GetConsoleOutput(executable, "--help", True)
+            End If
+
+            Return If(help, "")
+        Catch
+            Try
+                Return If(ProcessHelp.GetConsoleOutput(executable, "--help", True), "")
+            Catch
+                Return ""
+            End Try
+        End Try
+    End Function
 
     Private Sub VerifyVmafSupport(ffmpegPath As String)
         If String.IsNullOrWhiteSpace(ffmpegPath) OrElse Not File.Exists(ffmpegPath) Then
