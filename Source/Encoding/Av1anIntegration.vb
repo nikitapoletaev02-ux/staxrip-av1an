@@ -46,6 +46,10 @@ Public Module Av1anIntegration
             Return "The selected StaxRip encoder is not supported by the legacy Av1an v0 CLI. Supported profiles are x264, x265, the SVT-AV1 variants, AOMEnc and rav1e."
         End If
 
+        If p IsNot Nothing AndAlso p.Script IsNot Nothing AndAlso Not p.Script.IsVapourSynth Then
+            Return "Av1an requires an active VapourSynth script (.vpy). Change the project's script engine/source filter to VapourSynth, then enable Av1an."
+        End If
+
         Return Nothing
     End Function
 
@@ -463,7 +467,7 @@ Public Module Av1anIntegration
         If target = "" Then
             Throw New ErrorAbortException(
                 "Av1an Target Quality is not configured",
-                "Enter a VMAF target score or range, for example 93-95.")
+                "Enter a VMAF target score or range, for example 96-98.")
         End If
 
         Dim values = target.Split("-"c)
@@ -494,12 +498,12 @@ Public Module Av1anIntegration
 
                 Throw New ErrorAbortException(
                     "Invalid VMAF target range",
-                    "Use two scores from 0 to 100, with the first lower than the second, for example 93-95.")
+                    "Use two scores from 0 to 100, with the first lower than the second, for example 96-98.")
             End If
         Else
             Throw New ErrorAbortException(
                 "Invalid VMAF target range",
-                "Use one score or a range with two values, for example 93-95.")
+                "Use one score or a range with two values, for example 96-98.")
         End If
 
         If s.Av1anTargetProbes < 1 Then
