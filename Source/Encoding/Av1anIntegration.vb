@@ -131,8 +131,7 @@ Public Module Av1anIntegration
 
         Dim scriptInfo = p.Script.GetInfo()
 
-        If scriptInfo Is Nothing OrElse
-           scriptInfo.FrameRateNum <= 0 OrElse
+        If scriptInfo.FrameRateNum <= 0 OrElse
            scriptInfo.FrameRateDen <= 0 OrElse
            scriptInfo.FrameCount <= 0 Then
 
@@ -342,8 +341,7 @@ Public Module Av1anIntegration
                 "Cannot validate IVF timing because the output file was not created: " + path)
         End If
 
-        If scriptInfo Is Nothing OrElse
-           scriptInfo.FrameRateNum <= 0 OrElse
+        If scriptInfo.FrameRateNum <= 0 OrElse
            scriptInfo.FrameRateDen <= 0 OrElse
            scriptInfo.FrameCount <= 0 Then
 
