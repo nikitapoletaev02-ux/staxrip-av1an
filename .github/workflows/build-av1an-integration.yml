@@ -71,7 +71,7 @@ jobs:
           This is an update overlay, NOT a complete standalone StaxRip distribution.
           Close StaxRip, extract these files into the root of your existing x64 StaxRip v2.52.6 portable folder, and allow the files to be overwritten. Keep a backup of your current folder.
           
-          Av1an is an external dependency. Install the legacy Av1an v0 executable and configure its path under Tools > Settings > Av1an. The VapourSynth chunking plugin selected in the settings must also be installed in the VapourSynth environment.
+          Av1an is an external dependency. Install the legacy Av1an v0 executable and configure its path under Tools > Settings > Av1an. StaxRip passes its generated VapourSynth .vpy script, which already defines the source filter and explicitly loads the required plugins. This integration does not use Av1an's -m/--chunk-method option, so no separate Av1an chunk-method plugin installation is required. The source plugins referenced by the .vpy script must still be present at their configured paths.
           
           The update contains the rebuilt StaxRip.exe and FrameServer.dll plus runtime libraries. It intentionally excludes SDK headers, debug symbols and compiler files.
           "@ | Set-Content -Path (Join-Path $stage "INSTALL.txt") -Encoding UTF8
