@@ -7,6 +7,7 @@ This branch adds an optional Av1an backend to StaxRip.
 - Project-level Av1an on/off toggle beside the video encoder controls.
 - Separate global Av1an settings page.
 - Legacy Av1an v0 CLI integration for StaxRip x264, x265, SVT-AV1 variants, AOMEnc and rav1e profiles.
+- Automatic chunk-method detection by default, with explicit LSMASH, FFMS2, Hybrid, BestSource, Select and Segment choices.
 - VapourSynth script input.
 - StaxRip's own chunk encoding is bypassed while Av1an is enabled.
 - Av1an writes to the selected encoder's normal output path using FFmpeg concatenation, allowing the existing StaxRip muxing step to continue.
