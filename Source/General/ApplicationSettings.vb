@@ -19,8 +19,8 @@ Public Class ApplicationSettings
     Public Av1anResume As Boolean
     Public Av1anNoDefaults As Boolean
     Public Av1anVerbose As Boolean = True
-    Public Av1anTargetQualityEnabled As Boolean
-    Public Av1anTargetQuality As String = "93-95"
+    Public Av1anTargetQualityEnabled As Boolean = True
+    Public Av1anTargetQuality As String = "96-98"
     Public Av1anTargetProbes As Integer = 4
     Public Av1anTargetProbingRate As Integer = 1
     Public Av1anTargetProbeResolution As String = ""
@@ -150,6 +150,12 @@ Public Class ApplicationSettings
 
     Sub Init() Implements ISafeSerialization.Init
         Versions = If(Versions, New Dictionary(Of String, Integer))
+
+        ' Enable per-scene CRF once when upgrading from builds that exposed the
+        ' option but did not yet track its migration version.
+        If Check(Av1anTargetQualityEnabled, "Av1an Target Quality", 1) Then
+            Av1anTargetQualityEnabled = True
+        End If
 
         If String.IsNullOrWhiteSpace(Av1anPath) Then Av1anPath = "av1an.exe"
         If String.IsNullOrWhiteSpace(Av1anChunkMethod) OrElse
