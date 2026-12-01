@@ -535,7 +535,7 @@ Public Module Av1anIntegration
 
                 Throw New ErrorAbortException(
                     "Invalid VMAF target score",
-                    "Use a score from 0 to 100, or a range such as 93-95.")
+                    "Use a score from 0 to 100, or a range such as 96-98.")
             End If
         ElseIf values.Length = 2 Then
             If Not Double.TryParse(values(0).Trim(),
