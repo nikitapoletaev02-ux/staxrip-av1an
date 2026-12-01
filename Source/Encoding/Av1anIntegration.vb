@@ -87,13 +87,22 @@ Public Module Av1anIntegration
         Dim executable = If(String.IsNullOrWhiteSpace(s.Av1anPath), "av1an.exe", Macro.Expand(s.Av1anPath.Trim()))
         executable = Environment.ExpandEnvironmentVariables(executable.Trim().Trim(""""c))
 
+        If Not Path.IsPathRooted(executable) Then
+            If executable.Contains(Path.DirectorySeparatorChar) OrElse executable.Contains(Path.AltDirectorySeparatorChar) Then
+                executable = Path.Combine(Folder.Startup, executable)
+            Else
+                ' Prefer an executable placed next to StaxRip.exe; fall back to PATH otherwise.
+                Dim startupExecutable = Path.Combine(Folder.Startup, executable)
+
+                If File.Exists(startupExecutable) Then
+                    executable = startupExecutable
+                End If
+            End If
+        End If
+
         If Path.IsPathRooted(executable) OrElse
            executable.Contains(Path.DirectorySeparatorChar) OrElse
            executable.Contains(Path.AltDirectorySeparatorChar) Then
-
-            If Not Path.IsPathRooted(executable) Then
-                executable = Path.Combine(Folder.Startup, executable)
-            End If
 
             If Not File.Exists(executable) Then
                 Throw New ErrorAbortException("Av1an executable was not found", executable)
@@ -120,6 +129,8 @@ Public Module Av1anIntegration
                 "The selected profile did not produce command-line parameters for Av1an.")
         End If
 
+        Dim chunkMethod = If(String.IsNullOrWhiteSpace(s.Av1anChunkMethod), "auto", s.Av1anChunkMethod.Trim().ToLowerInvariant())
+
         Dim arguments As New List(Of String) From {
             "-i", inputPath,
             "-o", outputPath,
@@ -127,11 +138,16 @@ Public Module Av1anIntegration
             "-v", videoParams,
             "-p", passCount.ToString(Globalization.CultureInfo.InvariantCulture),
             "--workers", Math.Max(0, s.Av1anWorkers).ToString(Globalization.CultureInfo.InvariantCulture),
-            "-m", If(String.IsNullOrWhiteSpace(s.Av1anChunkMethod), "lsmash", s.Av1anChunkMethod.Trim()),
             "-c", If(String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase), "ivf", "ffmpeg"),
             "--temp", tempPath,
             "-y"
         }
+
+        ' Let Av1an probe installed methods when Auto is selected.
+        If chunkMethod <> "auto" Then
+            arguments.Add("-m")
+            arguments.Add(chunkMethod)
+        End If
 
         If Not String.IsNullOrWhiteSpace(s.Av1anVspipeArgs) Then
             arguments.Add("--vspipe-args")
@@ -157,6 +173,7 @@ Public Module Av1anIntegration
         Dim encoderPackage = GetEncoderPackage(encoder)
 
         Log.WriteLine("Av1an encoder: " + GetEncoderName(encoder))
+        Log.WriteLine("Av1an chunk method: " + If(chunkMethod = "auto", "Auto (Av1an selects an installed method)", chunkMethod))
         Log.WriteLine("Av1an output: " + outputPath)
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
