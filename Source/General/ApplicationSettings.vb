@@ -166,7 +166,7 @@ Public Class ApplicationSettings
         End If
         If Av1anVspipeArgs Is Nothing Then Av1anVspipeArgs = "encode=1"
         If Av1anExtraArgs Is Nothing Then Av1anExtraArgs = ""
-        If Av1anTargetQuality Is Nothing Then Av1anTargetQuality = "93-95"
+        If Av1anTargetQuality Is Nothing Then Av1anTargetQuality = "96-98"
         If Av1anTargetProbes < 1 Then Av1anTargetProbes = 4
         If Av1anTargetProbingRate < 1 OrElse Av1anTargetProbingRate > 4 Then Av1anTargetProbingRate = 1
         If Av1anTargetProbeResolution Is Nothing Then Av1anTargetProbeResolution = ""
