@@ -7,7 +7,7 @@ This branch adds an optional Av1an backend to StaxRip.
 - Project-level Av1an on/off toggle beside the video encoder controls.
 - Separate global Av1an settings page.
 - Legacy Av1an v0 CLI integration for StaxRip x264, x265, SVT-AV1 variants, AOMEnc and rav1e profiles.
-- Passes the active StaxRip VapourSynth script (`.vpy`) directly to Av1an; the script owns source selection and explicit plugin loading.
+- Requires an active VapourSynth script and passes the StaxRip-generated `.vpy` directly to Av1an; the script owns source selection and explicit plugin loading. The main Av1an toggle is marked unavailable for AviSynth projects.
 - Does not pass Av1an's `-m/--chunk-method` option: legacy Av1an uses it when opening a video file itself, not when consuming an existing VapourSynth script.
 - VapourSynth script input.
 - StaxRip's own chunk encoding is bypassed while Av1an is enabled.
