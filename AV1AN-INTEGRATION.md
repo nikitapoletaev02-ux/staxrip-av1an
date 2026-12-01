@@ -7,7 +7,8 @@ This branch adds an optional Av1an backend to StaxRip.
 - Project-level Av1an on/off toggle beside the video encoder controls.
 - Separate global Av1an settings page.
 - Legacy Av1an v0 CLI integration for StaxRip x264, x265, SVT-AV1 variants, AOMEnc and rav1e profiles.
-- Automatic chunk-method detection by default, with explicit LSMASH, FFMS2, Hybrid, BestSource, Select and Segment choices.
+- Passes the active StaxRip VapourSynth script (`.vpy`) directly to Av1an; the script owns source selection and explicit plugin loading.
+- Does not pass Av1an's `-m/--chunk-method` option: legacy Av1an uses it when opening a video file itself, not when consuming an existing VapourSynth script.
 - VapourSynth script input.
 - StaxRip's own chunk encoding is bypassed while Av1an is enabled.
 - Av1an writes to the selected encoder's normal output path using FFmpeg concatenation, allowing the existing StaxRip muxing step to continue.
@@ -21,7 +22,7 @@ The Av1an executable is an external dependency. Set its path under Tools > Setti
 - The legacy CLI consumes VapourSynth scripts directly. AviSynth projects are rejected with an explanatory error rather than being sent through an unsupported path.
 - StaxRip NVEncC, QSVEncC, VCEEncC, FFmpeg-only profiles and vvenc are not legacy Av1an v0 backends. They remain available with Av1an switched off.
 - Av1an's v0 CLI supports up to two passes. Three-pass x264/x265 profiles are rejected.
-- Av1an must be installed with its required runtime dependencies and the selected VapourSynth chunking plugin.
+- Av1an must be installed with its required runtime dependencies. Source plugins loaded explicitly by the StaxRip `.vpy` script do not need to be separately auto-detected by Av1an's startup plugin probe.
 
 ## Build
 
