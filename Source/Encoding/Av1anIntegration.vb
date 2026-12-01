@@ -129,8 +129,6 @@ Public Module Av1anIntegration
                 "The selected profile did not produce command-line parameters for Av1an.")
         End If
 
-        Dim chunkMethod = If(String.IsNullOrWhiteSpace(s.Av1anChunkMethod), "auto", s.Av1anChunkMethod.Trim().ToLowerInvariant())
-
         Dim arguments As New List(Of String) From {
             "-i", inputPath,
             "-o", outputPath,
@@ -143,11 +141,10 @@ Public Module Av1anIntegration
             "-y"
         }
 
-        ' Let Av1an probe installed methods when Auto is selected.
-        If chunkMethod <> "auto" Then
-            arguments.Add("-m")
-            arguments.Add(chunkMethod)
-        End If
+        ' StaxRip passes an already-generated VapourSynth script (.vpy).
+        ' Legacy Av1an's -m option is only relevant when Av1an opens a video file itself.
+        ' Passing it here triggers an unrelated plugin probe and can reject plugins loaded
+        ' explicitly by the StaxRip script via core.std.LoadPlugin(...).
 
         If Not String.IsNullOrWhiteSpace(s.Av1anVspipeArgs) Then
             arguments.Add("--vspipe-args")
@@ -173,7 +170,8 @@ Public Module Av1anIntegration
         Dim encoderPackage = GetEncoderPackage(encoder)
 
         Log.WriteLine("Av1an encoder: " + GetEncoderName(encoder))
-        Log.WriteLine("Av1an chunk method: " + If(chunkMethod = "auto", "Auto (Av1an selects an installed method)", chunkMethod))
+        Log.WriteLine("Av1an input: StaxRip VapourSynth script (.vpy)")
+        Log.WriteLine("Av1an chunk method: omitted (source decoder is defined by the input script)")
         Log.WriteLine("Av1an output: " + outputPath)
         Log.WriteLine("Av1an temp: " + tempPath)
         Log.WriteLine("Av1an pass count: " + passCount.ToString())
