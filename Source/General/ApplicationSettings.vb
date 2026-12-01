@@ -10,7 +10,7 @@ Public Class ApplicationSettings
     Public AllowToolsWithWrongVersion As Boolean
     Public Av1anPath As String = "av1an.exe"
     Public Av1anWorkers As Integer
-    Public Av1anChunkMethod As String = "lsmash"
+    Public Av1anChunkMethod As String = "auto"
     Public Av1anVspipeArgs As String = "encode=1"
     Public Av1anExtraArgs As String = ""
     Public Av1anKeepTemp As Boolean
@@ -145,7 +145,7 @@ Public Class ApplicationSettings
         Versions = If(Versions, New Dictionary(Of String, Integer))
 
         If String.IsNullOrWhiteSpace(Av1anPath) Then Av1anPath = "av1an.exe"
-        If String.IsNullOrWhiteSpace(Av1anChunkMethod) Then Av1anChunkMethod = "lsmash"
+        If String.IsNullOrWhiteSpace(Av1anChunkMethod) Then Av1anChunkMethod = "auto"
         If Av1anVspipeArgs Is Nothing Then Av1anVspipeArgs = "encode=1"
         If Av1anExtraArgs Is Nothing Then Av1anExtraArgs = ""
 
