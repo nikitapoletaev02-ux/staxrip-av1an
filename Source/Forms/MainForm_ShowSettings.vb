@@ -72,13 +72,13 @@ Partial Public Class MainForm
             ui.AddLabel("Chunk method is managed automatically. StaxRip passes its generated VapourSynth script (.vpy) to Av1an, so Av1an's -m/--chunk-method option is intentionally omitted. The source filter and plugin loading are already defined in the script.")
 
             b = ui.AddBool()
-            b.Text = "Enable per-scene CRF (Target Quality)"
-            b.Help = "Av1an analyzes each scene chunk and searches for an SVT-AV1 CRF that reaches the selected VMAF score. This is slower than normal CRF encoding. Requires an FFmpeg build with libvmaf. The project must also have Av1an enabled."
+            b.Text = "Enable per-scene CRF (VMAF Target Quality)"
+            b.Help = "Enabled by default. Av1an analyzes each scene and selects a separate SVT-AV1 CRF for the configured VMAF target. This is slower than fixed CRF encoding. Requires an SVT-AV1 profile in Quality (CRF) mode and the selected FFmpeg build with libvmaf. For other Av1an encoders this option is ignored."
             b.Field = NameOf(s.Av1anTargetQualityEnabled)
 
             Dim av1anTargetQuality = ui.AddText()
             av1anTargetQuality.Text = "VMAF target score or range"
-            av1anTargetQuality.Help = "VMAF is scored from 0 to 100. Examples: 93-95 targets a range; 95 targets approximately that score. Use a dot for decimal values."
+            av1anTargetQuality.Help = "VMAF is scored from 0 to 100. Use a range such as 96-98 to let Av1an choose a scene-specific CRF that lands inside the range. Use a dot for decimal values."
             av1anTargetQuality.Field = NameOf(s.Av1anTargetQuality)
 
             n = ui.AddNum()
