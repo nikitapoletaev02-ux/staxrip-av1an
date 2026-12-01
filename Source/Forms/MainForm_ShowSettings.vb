@@ -69,17 +69,7 @@ Partial Public Class MainForm
             n.Config = {0, 128}
             n.Field = NameOf(s.Av1anWorkers)
 
-            Dim av1anChunkMethod = ui.AddMenu(Of String)()
-            av1anChunkMethod.Text = "Chunk method"
-            av1anChunkMethod.Help = "Choose Auto to let Av1an select an installed method, or choose one explicitly. BestSource and LSMASH require their VapourSynth plugins. Click OK to save the settings."
-            av1anChunkMethod.Add("Auto (Av1an detects installed methods)", "auto")
-            av1anChunkMethod.Add("LSMASH", "lsmash")
-            av1anChunkMethod.Add("FFMS2", "ffms2")
-            av1anChunkMethod.Add("Hybrid", "hybrid")
-            av1anChunkMethod.Add("BestSource", "bestsource")
-            av1anChunkMethod.Add("Select", "select")
-            av1anChunkMethod.Add("Segment", "segment")
-            av1anChunkMethod.Field = NameOf(s.Av1anChunkMethod)
+            ui.AddLabel("Chunk method is managed automatically. StaxRip passes its generated VapourSynth script (.vpy) to Av1an, so Av1an's -m/--chunk-method option is intentionally omitted. The source filter and plugin loading are already defined in the script.")
 
             Dim av1anVspipeArgs = ui.AddText()
             av1anVspipeArgs.Text = "VSPipe arguments"
@@ -88,7 +78,7 @@ Partial Public Class MainForm
 
             Dim av1anExtraArgs = ui.AddText()
             av1anExtraArgs.Text = "Additional Av1an arguments"
-            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, chunk method, concat or temp options."
+            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, -m/--chunk-method, concat or temp options. StaxRip passes an existing .vpy script; its source filter is configured inside that script."
             av1anExtraArgs.Field = NameOf(s.Av1anExtraArgs)
 
             b = ui.AddBool()
