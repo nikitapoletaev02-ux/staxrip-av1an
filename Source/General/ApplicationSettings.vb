@@ -19,6 +19,11 @@ Public Class ApplicationSettings
     Public Av1anResume As Boolean
     Public Av1anNoDefaults As Boolean
     Public Av1anVerbose As Boolean = True
+    Public Av1anTargetQualityEnabled As Boolean
+    Public Av1anTargetQuality As String = "93-95"
+    Public Av1anTargetProbes As Integer = 4
+    Public Av1anTargetProbingRate As Integer = 1
+    Public Av1anTargetProbeResolution As String = ""
     <NonSerialized> Public ApplicationExitMode As ApplicationExitMode = ApplicationExitMode.Regular
     Public AudioProfiles As List(Of AudioProfile)
     Public AutoSaveProject As Boolean
@@ -155,6 +160,10 @@ Public Class ApplicationSettings
         End If
         If Av1anVspipeArgs Is Nothing Then Av1anVspipeArgs = "encode=1"
         If Av1anExtraArgs Is Nothing Then Av1anExtraArgs = ""
+        If Av1anTargetQuality Is Nothing Then Av1anTargetQuality = "93-95"
+        If Av1anTargetProbes < 1 Then Av1anTargetProbes = 4
+        If Av1anTargetProbingRate < 1 OrElse Av1anTargetProbingRate > 4 Then Av1anTargetProbingRate = 1
+        If Av1anTargetProbeResolution Is Nothing Then Av1anTargetProbeResolution = ""
 
         If Check(Storage, "Misc", 3) Then
             Storage = New ObjectStorage
