@@ -38,6 +38,11 @@ Partial Public Class MainForm
             Av1anToggleButton.Text = "Av1an: ON !"
         ElseIf Not isSupported Then
             Av1anToggleButton.Text = "Av1an: N/A"
+        ElseIf p.UseAv1an AndAlso
+               s.Av1anTargetQualityEnabled AndAlso
+               Av1anIntegration.GetEncoderName(p.VideoEncoder) = "svt-av1" Then
+
+            Av1anToggleButton.Text = "Av1an: ON (VMAF)"
         Else
             Av1anToggleButton.Text = If(p.UseAv1an, "Av1an: ON", "Av1an: OFF")
         End If
