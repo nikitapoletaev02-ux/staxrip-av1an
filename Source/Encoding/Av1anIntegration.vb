@@ -189,8 +189,6 @@ Public Module Av1anIntegration
         Dim targetQualityProbeMode = ""
 
         If useTargetQuality Then
-            arguments.Add("--target-metric")
-            arguments.Add("vmaf")
             arguments.Add("--target-quality")
             arguments.Add(s.Av1anTargetQuality.Trim())
             arguments.Add("--probes")
@@ -208,25 +206,32 @@ Public Module Av1anIntegration
             Dim av1anHelp = GetAv1anHelpText(executable)
 
             If Not String.IsNullOrWhiteSpace(av1anHelp) AndAlso
-               (av1anHelp.IndexOf("--target-quality", StringComparison.OrdinalIgnoreCase) < 0 OrElse
-                av1anHelp.IndexOf("--target-metric", StringComparison.OrdinalIgnoreCase) < 0) Then
+               av1anHelp.IndexOf("--target-quality", StringComparison.OrdinalIgnoreCase) < 0 Then
 
                 Throw New ErrorAbortException(
                     "Installed Av1an does not support Target Quality",
-                    "The selected Av1an executable does not expose the --target-quality and --target-metric options required for per-scene CRF." + BR2 +
+                    "The selected Av1an executable does not expose the --target-quality option required for per-scene CRF." + BR2 +
                     "Install a compatible legacy Av1an v0 build, or disable per-scene CRF in Tools > Settings > Av1an." + BR2 +
                     executable)
+            End If
+
+            If av1anHelp.IndexOf("--target-metric", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                arguments.Add("--target-metric")
+                arguments.Add("vmaf")
+                targetQualityProbeMode = "VMAF metric"
+            Else
+                targetQualityProbeMode = "VMAF default metric"
             End If
 
             If av1anHelp.IndexOf("--probe-video-params", StringComparison.OrdinalIgnoreCase) >= 0 Then
                 arguments.Add("--probe-video-params")
                 arguments.Add("copy")
-                targetQualityProbeMode = "copy of final encoder parameters"
+                targetQualityProbeMode += ", copy of final encoder parameters"
             ElseIf av1anHelp.IndexOf("--probe-slow", StringComparison.OrdinalIgnoreCase) >= 0 Then
                 arguments.Add("--probe-slow")
-                targetQualityProbeMode = "legacy --probe-slow using encoder parameters"
+                targetQualityProbeMode += ", legacy --probe-slow using encoder parameters"
             Else
-                targetQualityProbeMode = "Av1an built-in fast probe defaults (CLI has no parameter-copy option)"
+                targetQualityProbeMode += ", Av1an built-in fast probe defaults (CLI has no parameter-copy option)"
             End If
         End If
 
