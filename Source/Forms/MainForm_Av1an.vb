@@ -28,7 +28,7 @@ Partial Public Class MainForm
             .ClickAction = Nothing
         }
 
-        AddHandler Av1anToggleButton.MouseClick, AddressOf Av1anToggleButton_MouseClick
+        AddHandler Av1anToggleButton.Click, AddressOf Av1anToggleButton_Click
         AddHandler lgbEncoder.Label.SizeChanged, AddressOf Av1anHeaderLayoutChanged
         AddHandler lgbEncoder.SizeChanged, AddressOf Av1anHeaderLayoutChanged
         AddHandler llMuxer.LocationChanged, AddressOf Av1anHeaderLayoutChanged
@@ -97,10 +97,8 @@ Partial Public Class MainForm
         PositionAv1anButton()
     End Sub
 
-    Private Sub Av1anToggleButton_MouseClick(sender As Object, e As MouseEventArgs)
-        If e.Button <> MouseButtons.Left Then Return
-
-        If e.Clicks >= 2 Then
+    Private Sub Av1anToggleButton_Click(sender As Object, e As EventArgs)
+        If Av1anClickPending Then
             Av1anClickTimer.Stop()
             Av1anClickPending = False
             ShowAv1anSettingsDialog()
