@@ -311,6 +311,7 @@ Public Module Av1anIntegration
             proc.Encoding = Encoding.UTF8
             proc.Priority = s.EncoderProcessPriority
             proc.FrameCount = p.Script.GetFrameCount
+            proc.ProgressFile = Path.Combine(tempPath, "done.json")
             proc.OutputFiles = {outputPath}
 
             ' Av1an uses FFmpeg for pixel-format conversion and VMAF. Put the exact

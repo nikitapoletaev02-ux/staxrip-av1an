@@ -56,76 +56,7 @@ Partial Public Class MainForm
 #End Region
 
 #Region "Av1an"
-            ui.CreateFlowPage("Av1an", True)
-
-            Dim av1anPath = ui.AddText()
-            av1anPath.Text = "Av1an executable"
-            av1anPath.Help = "Path to the legacy Av1an v0 executable. Relative paths are resolved from the folder containing StaxRip.exe. Use .\av1an.exe for a copy placed beside StaxRip, or leave av1an.exe to search there and then in PATH."
-            av1anPath.Field = NameOf(s.Av1anPath)
-
-            n = ui.AddNum()
-            n.Text = "Parallel workers"
-            n.Help = "Number of Av1an worker processes. 0 lets Av1an choose automatically."
-            n.Config = {0, 128}
-            n.Field = NameOf(s.Av1anWorkers)
-
-            ui.AddLabel("Chunk method is managed automatically. StaxRip passes its generated VapourSynth script (.vpy) to Av1an, so Av1an's -m/--chunk-method option is intentionally omitted. The source filter and plugin loading are already defined in the script.")
-
-            b = ui.AddBool()
-            b.Text = "Enable per-scene CRF (VMAF Target Quality)"
-            b.Help = "Enabled by default. Av1an analyzes each scene and selects a separate SVT-AV1 CRF for the configured VMAF target. This is slower than fixed CRF encoding. Requires an SVT-AV1 profile in Quality (CRF) mode and the selected FFmpeg build with libvmaf. For other Av1an encoders this option is ignored."
-            b.Field = NameOf(s.Av1anTargetQualityEnabled)
-
-            Dim av1anTargetQuality = ui.AddText()
-            av1anTargetQuality.Text = "VMAF target score or range"
-            av1anTargetQuality.Help = "VMAF is scored from 0 to 100. Use a range such as 96-98 to let Av1an choose a scene-specific CRF that lands inside the range. Use a dot for decimal values."
-            av1anTargetQuality.Field = NameOf(s.Av1anTargetQuality)
-
-            n = ui.AddNum()
-            n.Text = "Target Quality probes per scene"
-            n.Help = "Maximum number of CRF probes for each scene. Four or more probes are recommended; more probes can increase analysis time."
-            n.Config = {1, 32}
-            n.Field = NameOf(s.Av1anTargetProbes)
-
-            n = ui.AddNum()
-            n.Text = "Target Quality probing rate"
-            n.Help = "Analyze every nth frame: 1 uses every frame; 2, 3 or 4 reduce analysis time but can make the measured score less representative."
-            n.Config = {1, 4}
-            n.Field = NameOf(s.Av1anTargetProbingRate)
-
-            Dim av1anTargetProbeResolution = ui.AddText()
-            av1anTargetProbeResolution.Text = "Target Quality probe resolution"
-            av1anTargetProbeResolution.Help = "Optional widthxheight resolution for VMAF analysis, for example 1920x1080. Leave empty to use the source resolution."
-            av1anTargetProbeResolution.Field = NameOf(s.Av1anTargetProbeResolution)
-
-            Dim av1anVspipeArgs = ui.AddText()
-            av1anVspipeArgs.Text = "VSPipe arguments"
-            av1anVspipeArgs.Help = "Additional arguments passed to VSPipe. The default encode=1 is used by the StaxRip VapourSynth script."
-            av1anVspipeArgs.Field = NameOf(s.Av1anVspipeArgs)
-
-            Dim av1anExtraArgs = ui.AddText()
-            av1anExtraArgs.Text = "Additional Av1an arguments"
-            av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, -m/--chunk-method, concat or temp options. When Target Quality is enabled, target-quality, target-metric, probes, probing-rate, probe-res and probe-parameter options are managed by StaxRip. StaxRip passes an existing .vpy script; its source filter is configured inside that script."
-            av1anExtraArgs.Field = NameOf(s.Av1anExtraArgs)
-
-            b = ui.AddBool()
-            b.Text = "Keep Av1an temporary files"
-            b.Help = "Keeps scene data and encoded chunks after the job has finished."
-            b.Field = NameOf(s.Av1anKeepTemp)
-
-            b = ui.AddBool()
-            b.Text = "Resume an existing Av1an session"
-            b.Help = "Resumes only when a previous Av1an session exists in this project's temp folder."
-            b.Field = NameOf(s.Av1anResume)
-
-            b = ui.AddBool()
-            b.Text = "Disable Av1an default encoder parameters"
-            b.Help = "Passes --no-defaults. Enable only when you provide a complete encoder parameter set."
-            b.Field = NameOf(s.Av1anNoDefaults)
-
-            b = ui.AddBool()
-            b.Text = "Verbose Av1an output"
-            b.Field = NameOf(s.Av1anVerbose)
+            AddAv1anSettingsPage(ui)
 #End Region
 
 #Region "Logs"
@@ -629,4 +560,78 @@ Partial Public Class MainForm
         filterPage.DataSource = ret2
         Return ret2
     End Function
+
+
+    Private Sub AddAv1anSettingsPage(ui As SimpleUI)
+        ui.CreateFlowPage("Av1an", True)
+
+        Dim av1anPath = ui.AddText()
+        av1anPath.Text = "Av1an executable"
+        av1anPath.Help = "Path to the legacy Av1an v0 executable. Relative paths are resolved from the folder containing StaxRip.exe. Use .\av1an.exe for a copy placed beside StaxRip, or leave av1an.exe to search there and then in PATH."
+        av1anPath.Field = NameOf(s.Av1anPath)
+
+        Dim n = ui.AddNum()
+        n.Text = "Parallel workers"
+        n.Help = "Number of Av1an worker processes. 0 lets Av1an choose automatically."
+        n.Config = {0, 128}
+        n.Field = NameOf(s.Av1anWorkers)
+
+        ui.AddLabel("Chunk method is managed automatically. StaxRip passes its generated VapourSynth script (.vpy) to Av1an, so Av1an's -m/--chunk-method option is intentionally omitted. The source filter and plugin loading are already defined in the script.")
+
+        Dim b = ui.AddBool()
+        b.Text = "Enable per-scene CRF (VMAF Target Quality)"
+        b.Help = "Enabled by default. Av1an analyzes each scene and selects a separate SVT-AV1 CRF for the configured VMAF target. This is slower than fixed CRF encoding. Requires an SVT-AV1 profile in Quality (CRF) mode and the selected FFmpeg build with libvmaf. For other Av1an encoders this option is ignored."
+        b.Field = NameOf(s.Av1anTargetQualityEnabled)
+
+        Dim av1anTargetQuality = ui.AddText()
+        av1anTargetQuality.Text = "VMAF target score or range"
+        av1anTargetQuality.Help = "VMAF is scored from 0 to 100. Use a range such as 96-98 to let Av1an choose a scene-specific CRF that lands inside the range. Use a dot for decimal values."
+        av1anTargetQuality.Field = NameOf(s.Av1anTargetQuality)
+
+        n = ui.AddNum()
+        n.Text = "Target Quality probes per scene"
+        n.Help = "Maximum number of CRF probes for each scene. Four or more probes are recommended; more probes can increase analysis time."
+        n.Config = {1, 32}
+        n.Field = NameOf(s.Av1anTargetProbes)
+
+        n = ui.AddNum()
+        n.Text = "Target Quality probing rate"
+        n.Help = "Analyze every nth frame: 1 uses every frame; 2, 3 or 4 reduce analysis time but can make the measured score less representative."
+        n.Config = {1, 4}
+        n.Field = NameOf(s.Av1anTargetProbingRate)
+
+        Dim av1anTargetProbeResolution = ui.AddText()
+        av1anTargetProbeResolution.Text = "Target Quality probe resolution"
+        av1anTargetProbeResolution.Help = "Optional widthxheight resolution for VMAF analysis, for example 1920x1080. Leave empty to use the source resolution."
+        av1anTargetProbeResolution.Field = NameOf(s.Av1anTargetProbeResolution)
+
+        Dim av1anVspipeArgs = ui.AddText()
+        av1anVspipeArgs.Text = "VSPipe arguments"
+        av1anVspipeArgs.Help = "Additional arguments passed to VSPipe. The default encode=1 is used by the StaxRip VapourSynth script."
+        av1anVspipeArgs.Field = NameOf(s.Av1anVspipeArgs)
+
+        Dim av1anExtraArgs = ui.AddText()
+        av1anExtraArgs.Text = "Additional Av1an arguments"
+        av1anExtraArgs.Help = "Optional raw Av1an CLI arguments. Do not repeat input, output, encoder, video params, workers, -m/--chunk-method, concat or temp options. When Target Quality is enabled, target-quality, target-metric, probes, probing-rate, probe-res and probe-parameter options are managed by StaxRip. StaxRip passes an existing .vpy script; its source filter is configured inside that script."
+        av1anExtraArgs.Field = NameOf(s.Av1anExtraArgs)
+
+        b = ui.AddBool()
+        b.Text = "Keep Av1an temporary files"
+        b.Help = "Keeps scene data and encoded chunks after the job has finished."
+        b.Field = NameOf(s.Av1anKeepTemp)
+
+        b = ui.AddBool()
+        b.Text = "Resume an existing Av1an session"
+        b.Help = "Resumes only when a previous Av1an session exists in this project's temp folder."
+        b.Field = NameOf(s.Av1anResume)
+
+        b = ui.AddBool()
+        b.Text = "Disable Av1an default encoder parameters"
+        b.Help = "Passes --no-defaults. Enable only when you provide a complete encoder parameter set."
+        b.Field = NameOf(s.Av1anNoDefaults)
+
+        b = ui.AddBool()
+        b.Text = "Verbose Av1an output"
+        b.Field = NameOf(s.Av1anVerbose)
+    End Sub
 End Class

@@ -13,6 +13,8 @@ Public Class Proc
     Property ErrorReader As AsyncStreamReader
     Property ExitCode As Integer
     Property FrameCount As Integer
+    Property ProgressFile As String
+    Property ProgressTotalChunks As Integer
     Property Header As String
     Property IntegerFrameOutput As Boolean
     Property IntegerPercentOutput As Boolean

@@ -28,6 +28,11 @@ Public Class ProcController
     Private Shared _blockActivation As Boolean = False
     Private Shared _lastActivation As Date = Date.UtcNow
     Private Shared _progressInterval As Integer = 200
+    Private Av1anProgressTimer As System.Windows.Forms.Timer
+    Private _av1anProgressStarted As DateTime
+    Private _av1anLastCompletedFrames As Long
+    Private _av1anLastCompletedBytes As Long
+    Private _av1anProgressText As String = ""
 
     Property Proc As Proc
     Property LogTextBox As New RichTextBoxEx
@@ -111,6 +116,14 @@ Public Class ProcController
         AddHandler proc.OutputDataReceived, AddressOf DataReceived
         AddHandler proc.ErrorDataReceived, AddressOf DataReceived
 
+        If Not String.IsNullOrWhiteSpace(Proc.ProgressFile) Then
+            _av1anProgressStarted = Date.Now
+            Av1anProgressTimer = New System.Windows.Forms.Timer With {.Interval = 1000}
+            AddHandler Av1anProgressTimer.Tick, AddressOf UpdateAv1anProgress
+            _av1anProgressText = "Av1an: scene detection / VMAF probes..."
+            Av1anProgressTimer.Start()
+        End If
+
         ApplyTheme()
 
         AddHandler ThemeManager.CurrentThemeChanged, AddressOf OnThemeChanged
@@ -146,6 +159,13 @@ Public Class ProcController
 
     Sub DataReceived(value As String)
         If value = "" Then Exit Sub
+
+        If Not String.IsNullOrWhiteSpace(Proc.ProgressFile) Then
+            Dim queueMatch = Regex.Match(value, "(?i)\bQueue\s*:?\s*(\d+)\s+Workers?\b")
+            If queueMatch.Success Then
+                Proc.ProgressTotalChunks = queueMatch.Groups(1).Value.ToInt()
+            End If
+        End If
 
         Dim ret = Proc.ProcessData(value)
         If ret.Data = "" Then Exit Sub
@@ -187,6 +207,80 @@ Public Class ProcController
             ProcForm.BeginInvoke(LogAction, Nothing)
         End If
     End Sub
+
+    Private Sub UpdateAv1anProgress(sender As Object, e As EventArgs)
+        Try
+            If String.IsNullOrWhiteSpace(Proc.ProgressFile) OrElse Not IO.File.Exists(Proc.ProgressFile) Then
+                _av1anProgressText = "Av1an: scene detection / VMAF probes..."
+                If Not Proc.IsSilent Then ProgressHandler(_av1anProgressText)
+                Return
+            End If
+
+            Dim json = IO.File.ReadAllText(Proc.ProgressFile)
+            If Not json.TrimEnd().EndsWith("}", StringComparison.Ordinal) Then Return
+
+            ' Av1an v0 writes one {frames, size_bytes} entry per completed chunk.
+            Dim chunkMatches = Regex.Matches(json, """\d+""\s*:\s*\{\s*""frames""\s*:\s*(\d+)\s*,\s*""size_bytes""\s*:\s*(\d+)\s*\}", RegexOptions.Singleline)
+            If chunkMatches.Count = 0 Then Return
+
+            Dim completedFrames As Long
+            Dim completedBytes As Long
+            For Each item As Match In chunkMatches
+                completedFrames += Long.Parse(item.Groups(1).Value, CultureInfo.InvariantCulture)
+                completedBytes += Long.Parse(item.Groups(2).Value, CultureInfo.InvariantCulture)
+            Next
+
+            ' Ignore a transient partial/truncated read; progress must never go backwards.
+            If completedFrames < _av1anLastCompletedFrames Then
+                completedFrames = _av1anLastCompletedFrames
+                completedBytes = _av1anLastCompletedBytes
+            Else
+                _av1anLastCompletedFrames = completedFrames
+                _av1anLastCompletedBytes = completedBytes
+            End If
+
+            Dim totalFrames = CLng(Proc.FrameCount)
+            If totalFrames <= 0 OrElse completedFrames <= 0 Then Return
+
+            Dim percent = Math.Min(100.0, completedFrames / CDbl(totalFrames) * 100.0)
+            Dim elapsed = Date.Now - _av1anProgressStarted
+            Dim elapsedSeconds = Math.Max(1.0, elapsed.TotalSeconds)
+            Dim averageFps = completedFrames / elapsedSeconds
+            Dim bitrateKbps As Double
+            If ProjectScriptFrameRate > 0 Then
+                bitrateKbps = completedBytes * 8.0 * ProjectScriptFrameRate / completedFrames / 1000.0
+            End If
+            Dim estimatedSize = completedBytes * totalFrames / CDbl(completedFrames)
+            Dim eta = If(averageFps > 0,
+                TimeSpan.FromSeconds(Math.Max(0.0, (totalFrames - completedFrames) / averageFps)).ToString("hh\:mm\:ss"),
+                "--:--:--")
+
+            Dim chunkText = If(Proc.ProgressTotalChunks > 0,
+                $" | {chunkMatches.Count}/{Proc.ProgressTotalChunks} chunks",
+                $" | {chunkMatches.Count} chunks")
+            Dim status = $"[{percent.ToString("0.0", CultureInfo.InvariantCulture)}%] {completedFrames}/{totalFrames} frames{chunkText}"
+            If averageFps > 0 Then status += $" | {averageFps.ToString("0.00", CultureInfo.InvariantCulture)} fps"
+            If bitrateKbps > 0 Then status += $" | {bitrateKbps.ToString("0", CultureInfo.InvariantCulture)} kb/s"
+            status += $" | Size: {FormatAv1anSize(completedBytes)} [{FormatAv1anSize(estimatedSize)}]"
+            status += $" | Time: {elapsed.ToString("hh\:mm\:ss")} [ETA {eta}]"
+
+            _av1anProgressText = status
+            If Not Proc.IsSilent Then ProgressHandler(status)
+        Catch
+            ' The file is rewritten after every finished chunk. Ignore a transient read error.
+        End Try
+    End Sub
+
+    Private Function FormatAv1anSize(bytes As Double) As String
+        Dim units As String() = {"B", "KB", "MB", "GB", "TB"}
+        Dim size = Math.Max(0.0, bytes)
+        Dim unitIndex As Integer
+        While size >= 1024.0 AndAlso unitIndex < units.Length - 1
+            size /= 1024.0
+            unitIndex += 1
+        End While
+        Return size.ToString("0.00", CultureInfo.InvariantCulture) + " " + units(unitIndex)
+    End Function
 
     Sub LogHandler()
         SetAndHighlightLog(Proc.Log.ToString(), ThemeManager.CurrentTheme)
@@ -807,6 +901,13 @@ Public Class ProcController
     End Sub
 
     Sub Cleanup()
+        If Av1anProgressTimer IsNot Nothing Then
+            Av1anProgressTimer.Stop()
+            RemoveHandler Av1anProgressTimer.Tick, AddressOf UpdateAv1anProgress
+            Av1anProgressTimer.Dispose()
+            Av1anProgressTimer = Nothing
+        End If
+
         BlockActivation = True
 
         SyncLock Procs
@@ -884,6 +985,11 @@ Public Class ProcController
         ApplyTheme()
         ProgressBar.Visible = True
         ProgressBar.BringToFront()
+        If _av1anProgressText <> "" Then
+            _lastProgressText = ""
+            _lastProgressSet = Date.MinValue
+            ProgressHandler(_av1anProgressText)
+        End If
     End Sub
 
     Sub Deactivate()
