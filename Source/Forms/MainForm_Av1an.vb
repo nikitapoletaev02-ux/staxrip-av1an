@@ -1,4 +1,4 @@
-﻿﻿Imports System.Drawing
+﻿Imports System.Drawing
 Imports System.Windows.Forms
 Imports StaxRip.UI
 
@@ -22,6 +22,8 @@ Partial Public Class MainForm
             .Location = New Point(Math.Max(0, llMuxer.Left - 82), llMuxer.Top),
             .Cursor = Cursors.Hand,
             .ClickAction = AddressOf ShowAv1anMenu
+        }
+
         AddHandler lgbEncoder.Label.SizeChanged, AddressOf Av1anHeaderLayoutChanged
         AddHandler lgbEncoder.SizeChanged, AddressOf Av1anHeaderLayoutChanged
         AddHandler llMuxer.LocationChanged, AddressOf Av1anHeaderLayoutChanged
