@@ -125,6 +125,7 @@ Partial Public Class MainForm
             Dim ui = form.SimpleUI
             ui.Store = s
             AddAv1anSettingsPage(ui)
+            ui.ShowPage(ui.Pages(0))
 
             If form.ShowDialog(Me) = DialogResult.OK Then
                 ui.Save()
