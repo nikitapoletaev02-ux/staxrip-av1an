@@ -124,9 +124,11 @@ Public Module Av1anIntegration
         Directory.CreateDirectory(tempPath)
 
         Dim resumeSession = s.Av1anResume AndAlso Directory.GetFileSystemEntries(tempPath).Length > 0
+        Dim encoderName = GetEncoderName(encoder)
         Dim passCount = GetPassCount(encoder)
         Dim videoParams = GetVideoParameters(encoder)
-        Dim useTargetQuality = s.Av1anTargetQualityEnabled AndAlso GetEncoderName(encoder) = "svt-av1"
+        Dim useTargetQuality = s.Av1anTargetQualityEnabled AndAlso encoderName = "svt-av1"
+        Dim useMkvmergeConcat = String.Equals(encoderName, "x265", StringComparison.OrdinalIgnoreCase)
 
         If useTargetQuality Then
             ValidateTargetQualitySettings()
@@ -177,11 +179,11 @@ Public Module Av1anIntegration
         Dim arguments As New List(Of String) From {
             "-i", inputPath,
             "-o", outputPath,
-            "-e", GetEncoderName(encoder),
+            "-e", encoderName,
             "-v", videoParams,
             "-p", passCount.ToString(Globalization.CultureInfo.InvariantCulture),
             "--workers", Math.Max(0, s.Av1anWorkers).ToString(Globalization.CultureInfo.InvariantCulture),
-            "-c", If(String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase), "ivf", "ffmpeg"),
+            "-c", If(useMkvmergeConcat, "mkvmerge", If(String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase), "ivf", "ffmpeg")),
             "--temp", tempPath,
             "-y"
         }
@@ -325,6 +327,24 @@ Public Module Av1anIntegration
 
             If encoderPackage IsNot Nothing Then
                 priorityPaths.Add(encoderPackage.Directory)
+            End If
+
+            If useMkvmergeConcat Then
+                Dim mkvmergePath = Package.mkvmerge.Path
+
+                If String.IsNullOrWhiteSpace(mkvmergePath) OrElse Not File.Exists(mkvmergePath) Then
+                    Throw New ErrorAbortException(
+                        "mkvmerge is required by Av1an for x265",
+                        "Av1an cannot concatenate x265 chunks with FFmpeg because raw HEVC chunks do not contain usable timestamps." + BR2 +
+                        "Install or configure MKVToolNix in StaxRip (Tools > Apps Manager), then retry." + BR2 +
+                        "Expected executable: " + mkvmergePath)
+                End If
+
+                priorityPaths.Add(Package.mkvmerge.Directory)
+                Log.WriteLine("Av1an concatenation: mkvmerge (required for x265 timestamp handling)")
+            Else
+                Log.WriteLine("Av1an concatenation: " +
+                              If(String.Equals(encoder.OutputExt, "ivf", StringComparison.OrdinalIgnoreCase), "ivf", "ffmpeg"))
             End If
 
             proc.PriorityPath = String.Join(";", priorityPaths)
